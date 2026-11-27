@@ -1,0 +1,19 @@
+{
+  "name": "saraban-document-registry",
+  "version": "2.0.0",
+  "description": "ระบบทะเบียนคุมเลขหนังสือราชการ (Smart E-Saraban PWA & Android APK)",
+  "private": true,
+  "scripts": {
+    "generate:icons": "node scripts/generate-icons.js",
+    "prepare:www": "node scripts/prepare-www.js",
+    "cap:sync": "npm run prepare:www && npx cap sync android",
+    "build:apk:local": "npm run prepare:www && npx cap sync android && cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
