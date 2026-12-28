@@ -411,6 +411,7 @@
         <div class="admin-only hidden pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
           ผู้ดูแลระบบ (Admin)
         </div>
+        <div id="adminDynamicSheetMenus" class="admin-only hidden space-y-1"></div>
         <button onclick="openCreateSheetModal()" class="admin-only hidden nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-emerald-300 cursor-pointer">
           <i class="fa-solid fa-folder-plus w-5 text-center text-emerald-400 shrink-0"></i>
           <span class="truncate">เพิ่มเมนูทะเบียน (ชีตใหม่)</span>
@@ -1312,14 +1313,36 @@
     }
 
     /* ---------------- Dynamic Sidebar Menus (Built from Sheet Names) ---------------- */
+    function renderMenuButtonHtml(m) {
+      const isAct = STATE.activeView === 'sheet' && STATE.activeSheetName === m.sheetName;
+      return (
+        '<button onclick="openSheetMenu(\'' + escapeHtml(m.sheetName).replace(/'/g, '&#39;') + '\')" ' +
+        'data-nav="sheet:' + escapeHtml(m.sheetName) + '" ' +
+        'class="nav-item ' + (isAct ? 'active' : '') + ' w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-slate-300 cursor-pointer" ' +
+        'title="' + escapeHtml(m.displayName) + '">' +
+          '<span class="flex items-center gap-2 min-w-0">' +
+            '<i class="fa-solid ' + escapeHtml(m.icon) + ' w-4 text-center shrink-0" style="color:' + escapeHtml(m.color) + '"></i>' +
+            '<span class="truncate text-xs">' + escapeHtml(m.displayName) + '</span>' +
+          '</span>' +
+          '<span class="px-1.5 py-0.5 rounded-full bg-white/10 text-[10px] text-slate-200 shrink-0">' + m.rowCount + '</span>' +
+        '</button>'
+      );
+    }
+
     function renderDynamicSidebarMenus() {
       const container = document.getElementById('dynamicSheetMenus');
+      const adminContainer = document.getElementById('adminDynamicSheetMenus');
       const q = (document.getElementById('sidebarMenuSearch').value || '').trim().toLowerCase();
 
       const groups = {};
       const groupOrder = ['ทะเบียนคุมหลัก', 'ชั้นบังคับคดีนายประกัน', 'ประกาศศาล / สำนักงาน'];
+      const adminMenus = [];
       STATE.menus.forEach(function (m) {
         if (q && m.displayName.toLowerCase().indexOf(q) === -1) return;
+        if (m.adminOnly) {
+          adminMenus.push(m);
+          return;
+        }
         const g = m.group || 'ทะเบียนคุมหลัก';
         if (!groups[g]) groups[g] = [];
         groups[g].push(m);
@@ -1333,28 +1356,21 @@
 
         html += '<div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">' + escapeHtml(gName) + '</div>';
         items.forEach(function (m) {
-          const isAct = STATE.activeView === 'sheet' && STATE.activeSheetName === m.sheetName;
-          html +=
-            '<button onclick="openSheetMenu(\'' + escapeHtml(m.sheetName).replace(/'/g, '&#39;') + '\')" ' +
-            'data-nav="sheet:' + escapeHtml(m.sheetName) + '" ' +
-            'class="nav-item ' + (isAct ? 'active' : '') + ' w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-slate-300 cursor-pointer" ' +
-            'title="' + escapeHtml(m.displayName) + '">' +
-              '<span class="flex items-center gap-2 min-w-0">' +
-                '<i class="fa-solid ' + escapeHtml(m.icon) + ' w-4 text-center shrink-0" style="color:' + escapeHtml(m.color) + '"></i>' +
-                '<span class="truncate text-xs">' + escapeHtml(m.displayName) + '</span>' +
-              '</span>' +
-              '<span class="px-1.5 py-0.5 rounded-full bg-white/10 text-[10px] text-slate-200 shrink-0">' + m.rowCount + '</span>' +
-            '</button>';
+          html += renderMenuButtonHtml(m);
         });
       });
 
-      container.innerHTML = html || '<div class="px-3 py-4 text-xs text-slate-400 text-center">ไม่พบชื่อเมนูที่ค้นหา</div>';
+      container.innerHTML = html || (adminMenus.length > 0 ? '' : '<div class="px-3 py-4 text-xs text-slate-400 text-center">ไม่พบชื่อเมนูที่ค้นหา</div>');
+      if (adminContainer) {
+        adminContainer.innerHTML = adminMenus.map(renderMenuButtonHtml).join('');
+      }
     }
 
     function openDashboard() {
       STATE.activeView = 'dashboard';
       STATE.activeSheetName = null;
-      document.getElementById('pageTitle').textContent = 'ภาพรวมทุกทะเบียน (' + STATE.menus.length + ' ชีต)';
+      const regMenus = STATE.menus.filter(function (m) { return !m.adminOnly; });
+      document.getElementById('pageTitle').textContent = 'ภาพรวมทุกทะเบียน (' + regMenus.length + ' ชีต)';
       showOnlyView('view-dashboard');
       setActiveNavHighlight('dashboard');
       renderDashboard();
@@ -1380,14 +1396,15 @@
 
     /* ---------------- Dashboard ---------------- */
     function renderDashboard() {
-      document.getElementById('kpiSheetCount').textContent = STATE.menus.length;
+      const regMenus = STATE.menus.filter(function (m) { return !m.adminOnly; });
+      document.getElementById('kpiSheetCount').textContent = regMenus.length;
       document.getElementById('kpiTotalRecords').textContent = STATE.totalRecords.toLocaleString();
       document.getElementById('kpiCurrentYear').textContent = STATE.currentThaiYear;
       const curLocked = STATE.lockedYears.indexOf(STATE.currentThaiYear) !== -1;
       document.getElementById('kpiLockStatus').textContent = curLocked ? '🔒 ปีปัจจุบันถูกล็อกปิดบัญชี' : '🔓 พร้อมออกเลขและบันทึกข้อมูล';
 
       const cardsBox = document.getElementById('dashboardSheetCards');
-      cardsBox.innerHTML = STATE.menus.map(function (m) {
+      cardsBox.innerHTML = regMenus.map(function (m) {
         const safeNameAttr = escapeHtml(m.sheetName).replace(/'/g, '&#39;');
         return (
           '<div class="glass-card rounded-2xl p-4 flex flex-col justify-between hover:shadow-xl transition border-t-4" style="border-top-color:' + escapeHtml(m.color) + '">' +
@@ -1424,13 +1441,13 @@
       STATE.overviewChart = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: STATE.menus.map(function (m) {
+          labels: regMenus.map(function (m) {
             return m.displayName.length > 20 ? m.displayName.substring(0, 18) + '…' : m.displayName;
           }),
           datasets: [{
             label: 'จำนวนรายการ',
-            data: STATE.menus.map(function (m) { return m.rowCount; }),
-            backgroundColor: STATE.menus.map(function (m) { return m.color; }),
+            data: regMenus.map(function (m) { return m.rowCount; }),
+            backgroundColor: regMenus.map(function (m) { return m.color; }),
             borderRadius: 6
           }]
         },
@@ -1622,6 +1639,18 @@
     }
 
     /* ---------------- Dynamic Form Modal (Built strictly from Sheet Columns) ---------------- */
+    function getAutoCasePrefix(displayName) {
+      const name = String(displayName || '').trim();
+      if (name.indexOf('ประเด็นทางจอภาพ') !== -1) return 'ปพ';
+      if (name.indexOf('บังคับคดี') !== -1) {
+        if (name.indexOf('คดีอาญา') !== -1) return 'อ บป';
+        if (name.indexOf('คดีแพ่ง') !== -1) return 'พ บท';
+        if (name.indexOf('มโนสาเร่') !== -1) return 'ม บท';
+        if (name.indexOf('ไม่มีข้อยุ่งยาก') !== -1) return 'มย บท';
+      }
+      return '';
+    }
+
     async function openRecordFormModal(editRowIndex) {
       const s = STATE.activeSchema;
       if (!s) return;
@@ -1631,12 +1660,17 @@
         : null;
       const curVals = existingRow ? existingRow.values : [];
       const todayIso = STATE.today || new Date().toISOString().slice(0, 10);
+      const casePrefix = getAutoCasePrefix(s.displayName);
+      const caseNumColIdx = casePrefix
+        ? s.columns.findIndex(function (col) { return /หมายเลขคดี/.test(col.label); })
+        : -1;
 
       let firstRecorderFilled = false;
       const fieldsHtml = s.columns.map(function (c, i) {
         let val = isEdit ? (curVals[i] || '') : '';
         if (!isEdit) {
           if (c.type === 'auto_number' && i === s.autoNumColIdx) val = s.nextNumber || '';
+          else if (i === caseNumColIdx) val = casePrefix + (s.nextNumber || '');
           else if (c.type === 'date') val = todayIso;
           else if (c.type === 'case_type') val = c.defaultVal || '';
           else if (c.type === 'auto_recorder' && !firstRecorderFilled) {
@@ -1661,6 +1695,23 @@
               '<label class="block text-xs font-semibold text-slate-700 mb-1">' + escapeHtml(c.uniqueLabel) + ' (อัปโหลดเข้า Google Drive หรือวางลิงก์)</label>' +
               '<input type="file" id="dynFile_' + i + '" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" class="w-full text-xs border border-slate-300 rounded-xl p-1.5 bg-white mb-1">' +
               '<input type="text" id="' + id + '" value="' + escapeHtml(val) + '" placeholder="หรือวางลิงก์ไฟล์ https://..." class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs">' +
+            '</div>'
+          );
+        }
+        if (c.type === 'select') {
+          const opts = Array.isArray(c.options) ? c.options.slice() : [];
+          if (val && opts.indexOf(val) === -1) {
+            opts.unshift(val);
+          }
+          return (
+            '<div>' +
+              '<label class="block text-xs font-semibold text-slate-700 mb-1">' + escapeHtml(c.uniqueLabel) + '</label>' +
+              '<select id="' + id + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+                '<option value="">-- เลือก' + escapeHtml(c.uniqueLabel) + ' --</option>' +
+                opts.map(function (opt) {
+                  return '<option value="' + escapeHtml(opt) + '" ' + (val === opt ? 'selected' : '') + '>' + escapeHtml(opt) + '</option>';
+                }).join('') +
+              '</select>' +
             '</div>'
           );
         }
@@ -1709,6 +1760,22 @@
         confirmButtonText: isEdit ? 'บันทึกการแก้ไข' : 'บันทึกและออกเลข',
         cancelButtonText: 'ยกเลิก',
         confirmButtonColor: '#1e3a8a',
+        didOpen: function () {
+          if (!isEdit && casePrefix && s.autoNumColIdx >= 0 && caseNumColIdx >= 0) {
+            const autoEl = document.getElementById('dynField_' + s.autoNumColIdx);
+            const caseEl = document.getElementById('dynField_' + caseNumColIdx);
+            if (autoEl && caseEl) {
+              let lastSynced = casePrefix + (autoEl.value || '').trim();
+              autoEl.addEventListener('input', function () {
+                const curCase = caseEl.value.trim();
+                if (curCase === lastSynced || curCase === '' || curCase === casePrefix) {
+                  lastSynced = casePrefix + (autoEl.value || '').trim();
+                  caseEl.value = lastSynced;
+                }
+              });
+            }
+          }
+        },
         preConfirm: async function () {
           const values = [];
           const filesMap = {};
