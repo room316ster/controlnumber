@@ -573,8 +573,8 @@
                 <button onclick="printActiveSheet()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-print"></i>พิมพ์ทะเบียน
                 </button>
-                <button onclick="loadActiveSheet(STATE.activeSheetName, true)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-rotate"></i>
+                <button onclick="loadActiveSheet(STATE.activeSheetName, true, false)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1 cursor-pointer" title="รีเฟรชข้อมูลชีตนี้">
+                  <i id="sheetRefreshIcon" class="fa-solid fa-rotate"></i>
                 </button>
               </div>
             </div>
@@ -820,7 +820,7 @@
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry)</span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v13</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -856,6 +856,7 @@
       filteredRows: [],
       sheetPage: 1,
       sheetPageSize: 25,
+      sheetCache: {},
       logoFileData: null,
       overviewChart: null
     };
@@ -1150,38 +1151,53 @@
       startThaiClock();
       document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
 
-      callServer('getPublicBranding').then(function (res) {
-        if (res && res.branding) applyBrandingToUI(res.branding);
-      }).catch(function () {});
-
       const metaVerify = document.querySelector('meta[name="initial-verify"]');
       const metaVal = metaVerify ? String(metaVerify.getAttribute('content') || '').trim() : '';
       const urlVerify = new URLSearchParams(window.location.search).get('verify') || '';
       const initialVerify = (metaVal && metaVal.indexOf('<?') === -1) ? metaVal : String(urlVerify).trim();
       if (initialVerify) {
+        callServer('getPublicBranding').then(function (res) {
+          if (res && res.branding) applyBrandingToUI(res.branding);
+        }).catch(function () {});
         openPublicVerifyModal(initialVerify);
         return;
       }
 
       const savedToken = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (savedToken) resumeSession(savedToken);
+      if (savedToken) {
+        resumeSession(savedToken);
+      } else {
+        callServer('getPublicBranding').then(function (res) {
+          if (res && res.branding) applyBrandingToUI(res.branding);
+        }).catch(function () {});
+      }
     });
 
     async function resumeSession(token) {
-      showLoadingModal('กำลังตรวจสอบสิทธิ์...', 'กำลังโหลดรายชื่อทะเบียนจาก Google Sheets');
+      showLoadingModal('กำลังเข้าสู่ระบบ...', 'กำลังโหลดรายชื่อทะเบียนจาก Google Sheets');
       try {
-        const res = await callServer('checkSession', token);
-        if (res && res.valid) {
+        const data = await callServer('getDynamicBootstrap', token);
+        if (data && data.success) {
           STATE.token = token;
-          STATE.user = res.user;
-          await loadBootstrapAndShowApp();
+          STATE.user = data.user;
+          applyBootstrap(data);
+          document.getElementById('loginView').classList.add('hidden');
+          document.getElementById('appView').classList.remove('hidden');
+          Swal.close();
+          openDashboard();
         } else {
           localStorage.removeItem(SESSION_STORAGE_KEY);
           Swal.close();
+          callServer('getPublicBranding').then(function (res) {
+            if (res && res.branding) applyBrandingToUI(res.branding);
+          }).catch(function () {});
         }
       } catch (e) {
         localStorage.removeItem(SESSION_STORAGE_KEY);
         Swal.close();
+        callServer('getPublicBranding').then(function (res) {
+          if (res && res.branding) applyBrandingToUI(res.branding);
+        }).catch(function () {});
       }
     }
 
@@ -1201,7 +1217,15 @@
         STATE.token = res.token;
         STATE.user = res.user;
         localStorage.setItem(SESSION_STORAGE_KEY, res.token);
-        await loadBootstrapAndShowApp();
+        if (res.bootstrap && res.bootstrap.success) {
+          applyBootstrap(res.bootstrap);
+          document.getElementById('loginView').classList.add('hidden');
+          document.getElementById('appView').classList.remove('hidden');
+          Swal.close();
+          openDashboard();
+        } else {
+          await loadBootstrapAndShowApp();
+        }
         if (STATE.user && STATE.user.MustChangePassword) {
           await openChangePasswordModal(true);
         } else {
@@ -1235,8 +1259,9 @@
           throw new Error(data ? data.message : 'ไม่สามารถโหลดข้อมูลได้');
         }
         applyBootstrap(data);
+        STATE.sheetCache = {};
         if (STATE.activeView === 'sheet' && STATE.activeSheetName) {
-          await loadActiveSheet(STATE.activeSheetName, false);
+          await loadActiveSheet(STATE.activeSheetName, false, false);
         } else {
           Swal.close();
         }
@@ -1469,6 +1494,25 @@
     }
 
     /* ---------------- Dynamic Sheet View (Columns & Rows from Sheet) ---------------- */
+    function syncActiveSheetIntoCacheAndMenu() {
+      const s = STATE.activeSchema;
+      if (!s) return;
+      STATE.sheetCache[s.sheetName] = {
+        schema: s,
+        rows: STATE.activeRows.slice(),
+        nextNumber: s.nextNumber,
+        lastNumber: s.lastNumber,
+        fetchedAt: Date.now()
+      };
+      const menuIdx = STATE.menus.findIndex(function (m) { return m.sheetName === s.sheetName; });
+      if (menuIdx !== -1) {
+        STATE.menus[menuIdx].rowCount = STATE.activeRows.length;
+        STATE.menus[menuIdx].nextNumber = s.nextNumber;
+        STATE.menus[menuIdx].lastNumber = s.lastNumber;
+        STATE.menus[menuIdx].colCount = s.colCount;
+      }
+    }
+
     async function openSheetMenu(sheetName) {
       STATE.activeView = 'sheet';
       STATE.activeSheetName = sheetName;
@@ -1477,32 +1521,75 @@
       document.getElementById('pageTitle').textContent = sheetName.trim();
       showOnlyView('view-sheet');
       setActiveNavHighlight('sheet:' + sheetName);
-      await loadActiveSheet(sheetName, false);
+
+      const cached = STATE.sheetCache[sheetName];
+      if (cached) {
+        STATE.activeSchema = cached.schema;
+        STATE.activeRows = cached.rows.slice();
+        renderActiveSheetHeader();
+        applySheetFilter(false);
+        // Background refresh if cache is older than 10 seconds (stale-while-revalidate)
+        if (Date.now() - cached.fetchedAt > 10000) {
+          loadActiveSheet(sheetName, false, true);
+        }
+        return;
+      }
+
+      const menuMeta = STATE.menus.find(function (m) { return m.sheetName === sheetName; });
+      if (menuMeta) {
+        STATE.activeSchema = menuMeta;
+        STATE.activeRows = [];
+        STATE.filteredRows = [];
+        renderActiveSheetHeader();
+        const colSpan = Math.max(2, (menuMeta.colCount || 4) + 1);
+        document.getElementById('dynamicTableBody').innerHTML =
+          '<tr><td colspan="' + colSpan + '" class="px-4 py-10 text-center text-slate-500 text-sm">' +
+          '<i class="fa-solid fa-spinner fa-spin text-blue-700 mr-2"></i>กำลังโหลดข้อมูลทะเบียน...' +
+          '</td></tr>';
+      }
+      await loadActiveSheet(sheetName, false, true);
     }
 
-    async function loadActiveSheet(sheetName, showToast) {
-      showLoadingModal('กำลังโหลดข้อมูลทะเบียน...', sheetName.trim());
+    async function loadActiveSheet(sheetName, showToast, silent) {
+      const icon = document.getElementById('sheetRefreshIcon');
+      if (icon) icon.classList.add('fa-spin');
+      if (!silent) showLoadingModal('กำลังโหลดข้อมูลทะเบียน...', sheetName.trim());
       try {
         const res = await callServer('getSheetRecords', STATE.token, sheetName);
         if (!res || !res.success) throw new Error(res ? res.message : 'โหลดข้อมูลชีตไม่สำเร็จ');
-        STATE.activeSchema = res.schema;
-        STATE.activeRows = res.rows || [];
+        STATE.sheetCache[sheetName] = {
+          schema: res.schema,
+          rows: res.rows || [],
+          nextNumber: res.nextNumber,
+          lastNumber: res.lastNumber,
+          fetchedAt: Date.now()
+        };
 
         // Sync count & nextNumber back into STATE.menus
         const menuIdx = STATE.menus.findIndex(function (m) { return m.sheetName === sheetName; });
         if (menuIdx !== -1) {
-          STATE.menus[menuIdx].rowCount = STATE.activeRows.length;
+          STATE.menus[menuIdx].rowCount = (res.rows || []).length;
           STATE.menus[menuIdx].nextNumber = res.nextNumber;
           STATE.menus[menuIdx].lastNumber = res.lastNumber;
           STATE.menus[menuIdx].colCount = res.schema.colCount;
         }
         renderDynamicSidebarMenus();
-        renderActiveSheetHeader();
-        applySheetFilter(false);
-        Swal.close();
+
+        // Only update UI if user is still viewing this exact sheet
+        if (STATE.activeView === 'sheet' && STATE.activeSheetName === sheetName) {
+          STATE.activeSchema = res.schema;
+          STATE.activeRows = res.rows || [];
+          renderActiveSheetHeader();
+          applySheetFilter(false);
+        }
+        if (!silent) Swal.close();
         if (showToast) Toast.fire({ icon: 'success', title: 'โหลดข้อมูลล่าสุดแล้ว' });
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'ไม่สามารถเปิดชีตได้', text: err.message, confirmButtonColor: '#1e3a8a' });
+        if (!silent || STATE.activeSheetName === sheetName) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถเปิดชีตได้', text: err.message, confirmButtonColor: '#1e3a8a' });
+        }
+      } finally {
+        if (icon) icon.classList.remove('fa-spin');
       }
     }
 
@@ -1806,7 +1893,25 @@
           ? await callServer('updateSheetRecord', STATE.token, s.sheetName, editRowIndex, payload)
           : await callServer('addSheetRecord', STATE.token, s.sheetName, payload);
         if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
-        await loadActiveSheet(s.sheetName, false);
+
+        // Instant local state update (skip redundant 2nd round-trip!)
+        if (isEdit) {
+          const rIdx = STATE.activeRows.findIndex(function (r) { return r.rowIndex === editRowIndex; });
+          if (rIdx !== -1) STATE.activeRows[rIdx].values = res.values || [];
+        } else {
+          STATE.activeRows.unshift({ rowIndex: res.rowIndex, values: res.values || [] });
+          STATE.totalRecords = (STATE.totalRecords || 0) + (s.adminOnly ? 0 : 1);
+        }
+        if (res.nextNumber !== undefined) STATE.activeSchema.nextNumber = res.nextNumber;
+        if (res.lastNumber !== undefined) STATE.activeSchema.lastNumber = res.lastNumber;
+        if (s.adminOnly) {
+          STATE.sheetCache = {};
+        }
+        syncActiveSheetIntoCacheAndMenu();
+        renderDynamicSidebarMenus();
+        renderActiveSheetHeader();
+        applySheetFilter(false);
+
         if (!isEdit && res.docNumber) {
           Swal.fire({
             icon: 'success',
@@ -1986,7 +2091,23 @@
       try {
         const res = await callServer('deleteSheetRecord', STATE.token, s.sheetName, rowIndex);
         if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
-        await loadActiveSheet(s.sheetName, false);
+
+        // Instant local state update + shift rowIndex for rows below deleted row
+        STATE.activeRows = STATE.activeRows
+          .filter(function (r) { return r.rowIndex !== rowIndex; })
+          .map(function (r) {
+            return r.rowIndex > rowIndex ? { rowIndex: r.rowIndex - 1, values: r.values } : r;
+          });
+        if (!s.adminOnly && STATE.totalRecords > 0) STATE.totalRecords -= 1;
+        if (res.nextNumber !== undefined) STATE.activeSchema.nextNumber = res.nextNumber;
+        if (res.lastNumber !== undefined) STATE.activeSchema.lastNumber = res.lastNumber;
+        if (s.adminOnly) {
+          STATE.sheetCache = {};
+        }
+        syncActiveSheetIntoCacheAndMenu();
+        renderDynamicSidebarMenus();
+        renderActiveSheetHeader();
+        applySheetFilter(false);
         Toast.fire({ icon: 'success', title: res.message });
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
@@ -2382,6 +2503,7 @@
       localStorage.removeItem(SESSION_STORAGE_KEY);
       STATE.token = null;
       STATE.user = null;
+      STATE.sheetCache = {};
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('loginPassword').value = '';
