@@ -50,9 +50,7 @@
 
   <style>
     * { box-sizing: border-box; }
-    html { font-size: 16px; }
-    html.font-sm { font-size: 14px; }
-    html.font-lg { font-size: 18px; }
+    html { font-size: 18px; }
 
     body {
       font-family: 'Prompt', 'Sarabun', sans-serif;
@@ -445,6 +443,10 @@
           </span>
           <span id="pendingUsersBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
         </button>
+        <button onclick="switchSystemTab('permissions')" data-nav="permissions" class="admin-only hidden nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-indigo-300 cursor-pointer">
+          <i class="fa-solid fa-user-shield w-5 text-center text-indigo-400 shrink-0"></i>
+          <span class="truncate">กำหนดสิทธิ์ผู้ใช้งาน</span>
+        </button>
         <button onclick="switchSystemTab('settings')" data-nav="settings" class="admin-only hidden nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-slate-300 cursor-pointer">
           <i class="fa-solid fa-sliders w-5 text-center text-sky-400 shrink-0"></i>
           <span class="truncate">ตั้งค่าระบบ / API / สำรอง</span>
@@ -502,7 +504,11 @@
           <button onclick="toggleDarkMode()" id="darkModeBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm cursor-pointer" title="สลับโหมดมืด/สว่าง">
             <i class="fa-solid fa-moon"></i>
           </button>
-          <button onclick="cycleFontSize()" id="fontSizeBtn" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer" title="ปรับขนาดตัวอักษร">A</button>
+          <div class="inline-flex items-center rounded-xl bg-slate-100 border border-slate-200 overflow-hidden text-xs font-bold">
+            <button id="fontDecBtn" type="button" onclick="stepFontSize(-1)" class="px-2.5 py-2 hover:bg-slate-200 text-slate-700 cursor-pointer" title="ลดขนาดตัวอักษรและหน้าจอ">A-</button>
+            <button id="fontResetBtn" type="button" onclick="resetFontSize()" class="px-2 py-2 border-x border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer hidden sm:inline-block" title="คลิกเพื่อรีเซ็ตขนาดมาตรฐาน">113%</button>
+            <button id="fontIncBtn" type="button" onclick="stepFontSize(1)" class="px-2.5 py-2 hover:bg-slate-200 text-slate-700 cursor-pointer" title="เพิ่มขนาดตัวอักษรและหน้าจอ">A+</button>
+          </div>
           <button onclick="refreshBootstrap(true)" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium shadow-xs flex items-center gap-1.5 cursor-pointer" title="รีเฟรชข้อมูล">
             <i class="fa-solid fa-arrows-rotate text-blue-700"></i><span class="hidden sm:inline">รีเฟรช</span>
           </button>
@@ -602,7 +608,7 @@
                 <p id="activeSheetColsPreview" class="text-[11px] text-slate-500 mt-0.5 break-words"></p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="openRecordFormModal(null)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-800 hover:from-blue-800 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                <button id="btnAddRecordSheet" onclick="openRecordFormModal(null)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-800 hover:from-blue-800 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-plus"></i><span id="btnAddRecordLabel">ออกเลข / บันทึกใหม่</span>
                 </button>
                 <button id="btnBulkReserveSheet" onclick="openBulkReserveSheetModal()" class="hidden px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
@@ -639,13 +645,13 @@
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="openSheetImportModal()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <button id="btnImportExcelSheet" onclick="openSheetImportModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-file-import"></i>นำเข้า Excel
                 </button>
-                <button onclick="exportActiveSheetExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <button id="btnExportExcelSheet" onclick="exportActiveSheetExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-file-excel"></i>ส่งออก Excel
                 </button>
-                <button onclick="printActiveSheet()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <button id="btnPrintSheet" onclick="printActiveSheet()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-print"></i>พิมพ์ทะเบียน
                 </button>
                 <button onclick="loadActiveSheet(STATE.activeSheetName, true, false)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1 cursor-pointer" title="รีเฟรชข้อมูลชีตนี้">
@@ -733,6 +739,7 @@
               <table class="w-full text-left border-collapse text-sm">
                 <thead class="bg-slate-900 text-white text-xs uppercase">
                   <tr>
+                    <th class="px-4 py-3 text-center">จัดการ</th>
                     <th class="px-4 py-3">Username</th>
                     <th class="px-4 py-3">ชื่อ-นามสกุล</th>
                     <th class="px-4 py-3">ตำแหน่ง / ฝ่าย</th>
@@ -740,13 +747,38 @@
                     <th class="px-4 py-3">สิทธิ์</th>
                     <th class="px-4 py-3">สถานะ</th>
                     <th class="px-4 py-3">เข้าสู่ระบบล่าสุด</th>
-                    <th class="px-4 py-3 text-center">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody id="usersTableBody" class="divide-y divide-slate-200 bg-white/80"></tbody>
               </table>
             </div>
           </div>
+        </section>
+
+        <!-- ==================== VIEW 3B: USER PERMISSIONS (ADMIN) ==================== -->
+        <section id="view-permissions" class="app-view-section hidden space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                  <i class="fa-solid fa-user-shield text-indigo-700 mr-2"></i>กำหนดสิทธิ์ผู้ใช้งาน (User Permissions)
+                </h3>
+                <p class="text-xs text-slate-500">เลือกเปิด/ปิดสิทธิ์การทำงานรายคน และจำกัดเมนูทะเบียน (ชีต) ที่แต่ละบัญชีสามารถเข้าถึงได้ • มีผลทันทีหลังกดบันทึก</p>
+              </div>
+              <div class="relative min-w-[220px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                <input
+                  type="text"
+                  id="permSearchInput"
+                  oninput="renderPermissionsView()"
+                  placeholder="ค้นหาชื่อผู้ใช้ / Username..."
+                  class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div id="permissionsUserList" class="space-y-3"></div>
         </section>
 
         <!-- ==================== VIEW 4: SETTINGS, API, YEAR LOCK & BACKUP (ADMIN) ==================== -->
@@ -941,11 +973,11 @@
               <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead class="bg-rose-900 text-white text-xs uppercase">
                   <tr>
+                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
                     <th class="px-4 py-3 whitespace-nowrap">วัน-เวลาที่ลบ</th>
                     <th class="px-4 py-3 whitespace-nowrap">ชีตต้นทาง</th>
                     <th class="px-4 py-3">สรุปรายการ</th>
                     <th class="px-4 py-3 whitespace-nowrap">ผู้ลบ</th>
-                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody id="trashTableBody" class="divide-y divide-slate-200 bg-white/80"></tbody>
@@ -1009,7 +1041,7 @@
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v20</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v23</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -1019,7 +1051,10 @@
   <script>
     const SESSION_STORAGE_KEY = 'saraban_session_token_v3';
     const THEME_STORAGE_KEY = 'saraban_dark_mode_v1';
-    const FONT_STORAGE_KEY = 'saraban_font_scale_v1';
+    const FONT_STORAGE_KEY = 'saraban_font_px_v2';
+    const FONT_PX_MIN = 14;
+    const FONT_PX_MAX = 24;
+    const FONT_PX_DEFAULT = 18;
     const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwKxcLCYpcYl1K-17YkundtRuRzxGRSyVQMRlA9uXrUfewqskN8Dxmi5YnIpiGNk8Hrcw/exec';
     const API_URL_STORAGE_KEY = 'saraban_gas_api_url';
     let DEFERRED_INSTALL_PROMPT = null;
@@ -1297,7 +1332,8 @@
         const btn = document.getElementById('darkModeBtn');
         if (btn) btn.innerHTML = '<i class="fa-solid fa-sun text-amber-500"></i>';
       }
-      applyFontScale(localStorage.getItem(FONT_STORAGE_KEY) || 'md');
+      const savedPx = parseInt(localStorage.getItem(FONT_STORAGE_KEY) || '', 10);
+      applyFontSizePx(isNaN(savedPx) ? FONT_PX_DEFAULT : savedPx);
     }
 
     function toggleDarkMode() {
@@ -1307,19 +1343,38 @@
       if (btn) btn.innerHTML = isDark ? '<i class="fa-solid fa-sun text-amber-500"></i>' : '<i class="fa-solid fa-moon"></i>';
     }
 
-    function applyFontScale(scale) {
-      document.documentElement.classList.remove('font-sm', 'font-lg');
-      if (scale === 'sm') document.documentElement.classList.add('font-sm');
-      if (scale === 'lg') document.documentElement.classList.add('font-lg');
-      const btn = document.getElementById('fontSizeBtn');
-      if (btn) btn.textContent = scale === 'sm' ? 'A-' : (scale === 'lg' ? 'A+' : 'A');
+    function getCurrentFontSizePx() {
+      const saved = parseInt(localStorage.getItem(FONT_STORAGE_KEY) || '', 10);
+      return isNaN(saved) ? FONT_PX_DEFAULT : Math.min(FONT_PX_MAX, Math.max(FONT_PX_MIN, saved));
     }
 
-    function cycleFontSize() {
-      const cur = localStorage.getItem(FONT_STORAGE_KEY) || 'md';
-      const next = cur === 'md' ? 'lg' : (cur === 'lg' ? 'sm' : 'md');
-      localStorage.setItem(FONT_STORAGE_KEY, next);
-      applyFontScale(next);
+    function applyFontSizePx(px) {
+      const clamped = Math.min(FONT_PX_MAX, Math.max(FONT_PX_MIN, Math.round(Number(px) || FONT_PX_DEFAULT)));
+      document.documentElement.style.fontSize = clamped + 'px';
+      const pct = Math.round((clamped / 16) * 100);
+      const resetBtn = document.getElementById('fontResetBtn');
+      if (resetBtn) resetBtn.textContent = pct + '%';
+      const decBtn = document.getElementById('fontDecBtn');
+      const incBtn = document.getElementById('fontIncBtn');
+      if (decBtn) {
+        decBtn.disabled = clamped <= FONT_PX_MIN;
+        decBtn.classList.toggle('opacity-40', clamped <= FONT_PX_MIN);
+      }
+      if (incBtn) {
+        incBtn.disabled = clamped >= FONT_PX_MAX;
+        incBtn.classList.toggle('opacity-40', clamped >= FONT_PX_MAX);
+      }
+    }
+
+    function stepFontSize(delta) {
+      const next = Math.min(FONT_PX_MAX, Math.max(FONT_PX_MIN, getCurrentFontSizePx() + Number(delta || 0)));
+      localStorage.setItem(FONT_STORAGE_KEY, String(next));
+      applyFontSizePx(next);
+    }
+
+    function resetFontSize() {
+      localStorage.setItem(FONT_STORAGE_KEY, String(FONT_PX_DEFAULT));
+      applyFontSizePx(FONT_PX_DEFAULT);
     }
 
     function startThaiClock() {
@@ -1527,6 +1582,7 @@
       renderDashboard();
       if (isAdmin) {
         renderUsersTable();
+        renderPermissionsView();
         populateSettingsForm();
         renderYearLockGrid();
         renderLogsTable();
@@ -1620,6 +1676,7 @@
       STATE.activeSheetName = null;
       const titles = {
         users: 'จัดการบัญชีผู้ใช้งาน & อนุมัติสมาชิก',
+        permissions: 'กำหนดสิทธิ์ผู้ใช้งาน (User Permissions)',
         settings: 'ตั้งค่าระบบ API ล็อกปี และสำรองข้อมูล',
         logs: 'ประวัติการใช้งานระบบ (Audit Logs)',
         trash: 'ถังขยะและกู้คืนข้อมูล (Recycle Bin)',
@@ -1634,6 +1691,8 @@
         loadBackupList();
       } else if (tab === 'trash') {
         loadTrashView();
+      } else if (tab === 'permissions') {
+        renderPermissionsView();
       }
     }
 
@@ -1673,7 +1732,7 @@
             '</div>' +
             '<div class="mt-3 flex gap-2">' +
               '<button onclick="openSheetMenu(\'' + safeNameAttr + '\')" class="flex-1 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-table-list mr-1"></i>เปิดทะเบียน</button>' +
-              '<button onclick="quickAddToSheet(\'' + safeNameAttr + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus"></i> บันทึก</button>' +
+              (userCan('addRecord') ? '<button onclick="quickAddToSheet(\'' + safeNameAttr + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus"></i> บันทึก</button>' : '') +
             '</div>' +
           '</div>'
         );
@@ -1833,14 +1892,36 @@
           : 'ออกเลข / บันทึกใหม่';
       }
 
+      const addBtn = document.getElementById('btnAddRecordSheet');
+      const importBtn = document.getElementById('btnImportExcelSheet');
+      const exportBtn = document.getElementById('btnExportExcelSheet');
+      const printBtn = document.getElementById('btnPrintSheet');
+      if (addBtn) {
+        addBtn.classList.toggle('hidden', !userCan('addRecord'));
+        addBtn.classList.toggle('flex', userCan('addRecord'));
+      }
+      if (importBtn) {
+        importBtn.classList.toggle('hidden', !userCan('importExcel'));
+        importBtn.classList.toggle('flex', userCan('importExcel'));
+      }
+      if (exportBtn) {
+        exportBtn.classList.toggle('hidden', !userCan('exportExcel'));
+        exportBtn.classList.toggle('flex', userCan('exportExcel'));
+      }
+      if (printBtn) {
+        printBtn.classList.toggle('hidden', !userCan('printReport'));
+        printBtn.classList.toggle('flex', userCan('printReport'));
+      }
+
       const nextBadge = document.getElementById('activeSheetNextNumBadge');
       const bulkBtn = document.getElementById('btnBulkReserveSheet');
       const healthBtn = document.getElementById('btnCheckNumHealth');
       if (s.nextNumber) {
         nextBadge.textContent = 'เลขถัดไป: ' + s.nextNumber + ' (ล่าสุด: ' + s.lastNumber + ')';
         nextBadge.classList.remove('hidden');
-        bulkBtn.classList.remove('hidden');
-        bulkBtn.classList.add('flex');
+        const showBulk = userCan('bulkReserve');
+        bulkBtn.classList.toggle('hidden', !showBulk);
+        bulkBtn.classList.toggle('flex', showBulk);
       } else {
         nextBadge.classList.add('hidden');
         bulkBtn.classList.add('hidden');
@@ -2099,6 +2180,7 @@
 
       thead.innerHTML =
         '<tr>' +
+          '<th class="px-3 py-3 text-center whitespace-nowrap no-print">จัดการ</th>' +
           s.columns.map(function (c, idx) {
             const isActive = STATE.sheetSortCol === idx;
             const iconHtml = isActive
@@ -2116,7 +2198,6 @@
               '</th>'
             );
           }).join('') +
-          '<th class="px-3 py-3 text-center whitespace-nowrap no-print">จัดการ</th>' +
         '</tr>';
 
       const total = STATE.filteredRows.length;
@@ -2172,15 +2253,15 @@
 
           return (
             '<tr class="hover:bg-blue-50/40 transition">' +
-              cellsHtml +
               '<td class="px-3 py-2.5 whitespace-nowrap text-center no-print">' +
                 '<div class="inline-flex items-center gap-1">' +
                   '<button onclick="openRowDetailModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 cursor-pointer" title="ดูรายละเอียด"><i class="fa-solid fa-eye text-xs"></i></button>' +
                   '<button onclick="openRowQrModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer" title="ตราประทับ QR"><i class="fa-solid fa-qrcode text-xs"></i></button>' +
-                  '<button onclick="openRecordFormModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer" title="แก้ไข"><i class="fa-solid fa-pen-to-square text-xs"></i></button>' +
-                  (isAdmin ? '<button onclick="handleDeleteRow(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="ลบ"><i class="fa-solid fa-trash text-xs"></i></button>' : '') +
+                  (userCan('editRecord') ? '<button onclick="openRecordFormModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer" title="แก้ไข"><i class="fa-solid fa-pen-to-square text-xs"></i></button>' : '') +
+                  (userCan('deleteRecord') ? '<button onclick="handleDeleteRow(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="ลบ"><i class="fa-solid fa-trash text-xs"></i></button>' : '') +
                 '</div>' +
               '</td>' +
+              cellsHtml +
             '</tr>'
           );
         }).join('');
@@ -2920,14 +3001,14 @@
         const safeId = escapeHtml(it.TrashID).replace(/'/g, '&#39;');
         return (
           '<tr class="hover:bg-rose-50/40">' +
-            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedAt || '-') + '</td>' +
-            '<td class="px-4 py-2.5 whitespace-nowrap font-semibold text-blue-900">' + escapeHtml(String(it.OriginalSheet || '').trim()) + '</td>' +
-            '<td class="px-4 py-2.5 text-slate-700 break-words max-w-md">' + escapeHtml(it.Summary || '-') + '</td>' +
-            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedBy || '-') + '</td>' +
             '<td class="px-4 py-2.5 whitespace-nowrap text-center space-x-1">' +
               '<button onclick="handleRestoreTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i>กู้คืน</button>' +
               '<button onclick="handlePurgeTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>ลบถาวร</button>' +
             '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedAt || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap font-semibold text-blue-900">' + escapeHtml(String(it.OriginalSheet || '').trim()) + '</td>' +
+            '<td class="px-4 py-2.5 text-slate-700 break-words max-w-md">' + escapeHtml(it.Summary || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedBy || '-') + '</td>' +
           '</tr>'
         );
       }).join('');
@@ -3415,6 +3496,200 @@
       if (msg) Swal.fire({ icon: 'warning', title: 'แจ้งเตือน', text: msg, confirmButtonColor: '#1e3a8a' });
     }
 
+    /* ---------------- Admin: User Permissions Management ---------------- */
+    const PERM_DEFS = [
+      { key: 'addRecord', label: 'เพิ่ม/ออกเลขใหม่', icon: 'fa-plus', color: 'text-emerald-700' },
+      { key: 'editRecord', label: 'แก้ไขรายการ', icon: 'fa-pen-to-square', color: 'text-amber-700' },
+      { key: 'deleteRecord', label: 'ลบลงถังขยะ', icon: 'fa-trash', color: 'text-rose-700' },
+      { key: 'bulkReserve', label: 'จองหลายเลข', icon: 'fa-layer-group', color: 'text-violet-700' },
+      { key: 'importExcel', label: 'นำเข้า Excel', icon: 'fa-file-import', color: 'text-indigo-700' },
+      { key: 'exportExcel', label: 'ส่งออก Excel', icon: 'fa-file-excel', color: 'text-emerald-700' },
+      { key: 'printReport', label: 'พิมพ์ทะเบียน', icon: 'fa-print', color: 'text-slate-700' }
+    ];
+
+    function userCan(permKey) {
+      if (!STATE.user) return false;
+      if (STATE.user.Role === 'admin') return true;
+      const p = STATE.user.Permissions;
+      if (!p) {
+        return permKey !== 'deleteRecord';
+      }
+      return p[permKey] === true;
+    }
+
+    function getUserPermsObj(u) {
+      const def = {
+        addRecord: true, editRecord: true, deleteRecord: false,
+        bulkReserve: true, importExcel: true, exportExcel: true, printReport: true,
+        allowedSheets: []
+      };
+      if (!u) return def;
+      if (u.Role === 'admin') {
+        return {
+          addRecord: true, editRecord: true, deleteRecord: true,
+          bulkReserve: true, importExcel: true, exportExcel: true, printReport: true,
+          allowedSheets: []
+        };
+      }
+      if (u.Permissions && typeof u.Permissions === 'object') {
+        return Object.assign({}, def, u.Permissions, {
+          allowedSheets: Array.isArray(u.Permissions.allowedSheets) ? u.Permissions.allowedSheets.slice() : []
+        });
+      }
+      return def;
+    }
+
+    function renderPermissionsView() {
+      const box = document.getElementById('permissionsUserList');
+      if (!box) return;
+      const q = (document.getElementById('permSearchInput') ? document.getElementById('permSearchInput').value : '').trim().toLowerCase();
+      const users = (STATE.users || []).filter(function (u) {
+        if (u.Status === 'pending') return false;
+        if (!q) return true;
+        return (String(u.FullName || '') + ' ' + String(u.Username || '') + ' ' + String(u.Department || '')).toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (users.length === 0) {
+        box.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center text-slate-400 text-sm">ไม่พบบัญชีผู้ใช้งาน</div>';
+        return;
+      }
+
+      box.innerHTML = users.map(function (u) {
+        const isAdm = u.Role === 'admin';
+        const perms = getUserPermsObj(u);
+        const safeId = escapeHtml(u.UserID).replace(/'/g, '&#39;');
+        const sheetCountText = perms.allowedSheets.length > 0
+          ? 'เลือก ' + perms.allowedSheets.length + ' ชีต'
+          : 'เข้าได้ทุกชีตทั่วไป';
+
+        if (isAdm) {
+          return (
+            '<div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-amber-500">' +
+              '<div>' +
+                '<div class="font-bold text-slate-900">' + escapeHtml(u.FullName) + ' <span class="text-xs font-normal text-slate-500">(@' + escapeHtml(u.Username) + ')</span></div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(u.Position || '-') + ' • ' + escapeHtml(u.Department || '-') + '</div>' +
+              '</div>' +
+              '<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold"><i class="fa-solid fa-crown mr-1"></i>ผู้ดูแลระบบ (Admin) — มีสิทธิ์ครบทุกเมนูและฟังก์ชัน</span>' +
+            '</div>'
+          );
+        }
+
+        const checksHtml = PERM_DEFS.map(function (d) {
+          const cid = 'perm_' + u.UserID + '_' + d.key;
+          return (
+            '<label for="' + escapeHtml(cid) + '" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 cursor-pointer text-xs">' +
+              '<input type="checkbox" id="' + escapeHtml(cid) + '" ' + (perms[d.key] ? 'checked' : '') + ' class="rounded text-indigo-700">' +
+              '<i class="fa-solid ' + d.icon + ' ' + d.color + ' w-3.5 text-center"></i>' +
+              '<span class="font-medium text-slate-800 whitespace-nowrap">' + d.label + '</span>' +
+            '</label>'
+          );
+        }).join('');
+
+        return (
+          '<div class="glass-card rounded-2xl p-4 space-y-3 border-l-4 border-indigo-600">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="font-bold text-slate-900">' + escapeHtml(u.FullName) + ' <span class="text-xs font-normal text-slate-500">(@' + escapeHtml(u.Username) + ')</span> ' +
+                  (u.Status === 'inactive' ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-semibold">ระงับ</span>' : '') +
+                '</div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(u.Position || '-') + ' • ' + escapeHtml(u.Department || '-') + '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<button type="button" onclick="openUserSheetsPermModal(\'' + safeId + '\')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-semibold cursor-pointer">' +
+                  '<i class="fa-solid fa-folder-tree mr-1"></i>ชีตที่เข้าถึงได้: <span id="permSheetsLabel_' + escapeHtml(u.UserID) + '">' + sheetCountText + '</span>' +
+                '</button>' +
+                '<button type="button" onclick="handleSaveUserPermissions(\'' + safeId + '\')" class="px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer">' +
+                  '<i class="fa-solid fa-floppy-disk mr-1"></i>บันทึกสิทธิ์' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' + checksHtml + '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    async function openUserSheetsPermModal(userId) {
+      const u = (STATE.users || []).find(function (x) { return x.UserID === userId; });
+      if (!u) return;
+      const perms = getUserPermsObj(u);
+      const regMenus = (STATE.menus || []).filter(function (m) { return !m.adminOnly; });
+      const selectedSet = {};
+      perms.allowedSheets.forEach(function (sn) { selectedSet[String(sn).trim()] = true; });
+
+      const listHtml = regMenus.map(function (m, idx) {
+        const checked = perms.allowedSheets.length === 0 ? true : (selectedSet[m.sheetName] || selectedSet[m.displayName]);
+        return (
+          '<label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 cursor-pointer text-xs">' +
+            '<input type="checkbox" class="perm-sheet-cb rounded" data-sheet="' + escapeHtml(m.displayName) + '" ' + (checked ? 'checked' : '') + '>' +
+            '<span class="font-medium text-slate-800">' + escapeHtml(m.displayName) + '</span>' +
+            '<span class="text-[10px] text-slate-400 ml-auto">' + escapeHtml(m.group) + '</span>' +
+          '</label>'
+        );
+      }).join('');
+
+      const { value: chosen } = await Swal.fire({
+        title: 'กำหนดชีตที่เข้าถึงได้: ' + escapeHtml(u.FullName),
+        width: 580,
+        html:
+          '<div class="text-left space-y-2">' +
+            '<div class="flex gap-2 text-xs mb-1">' +
+              '<button type="button" onclick="document.querySelectorAll(\'.perm-sheet-cb\').forEach(function(c){c.checked=true;})" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold cursor-pointer">เลือกทั้งหมด</button>' +
+              '<button type="button" onclick="document.querySelectorAll(\'.perm-sheet-cb\').forEach(function(c){c.checked=false;})" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold cursor-pointer">ล้างทั้งหมด</button>' +
+            '</div>' +
+            '<div class="max-h-[50vh] overflow-y-auto space-y-1.5 pr-1">' + listHtml + '</div>' +
+            '<div class="text-[11px] text-slate-500">หากเลือกครบทุกชีต ระบบจะบันทึกเป็น "เข้าได้ทุกชีตทั่วไป" (รวมชีตใหม่ที่สร้างในอนาคต)</div>' +
+          '</div>',
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันการเลือก',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#4338ca',
+        preConfirm: function () {
+          const allCbs = Array.from(document.querySelectorAll('.perm-sheet-cb'));
+          const checked = allCbs.filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-sheet'); });
+          if (checked.length === 0) {
+            Swal.showValidationMessage('กรุณาเลือกอย่างน้อย 1 ชีต');
+            return false;
+          }
+          return checked.length === allCbs.length ? [] : checked;
+        }
+      });
+
+      if (!chosen) return;
+      if (!u.Permissions) u.Permissions = getUserPermsObj(u);
+      u.Permissions.allowedSheets = chosen;
+      const lbl = document.getElementById('permSheetsLabel_' + u.UserID);
+      if (lbl) {
+        lbl.textContent = chosen.length > 0 ? 'เลือก ' + chosen.length + ' ชีต' : 'เข้าได้ทุกชีตทั่วไป';
+      }
+      Toast.fire({ icon: 'info', title: 'เลือกชีตแล้ว — กด "บันทึกสิทธิ์" เพื่อยืนยัน' });
+    }
+
+    async function handleSaveUserPermissions(userId) {
+      const u = (STATE.users || []).find(function (x) { return x.UserID === userId; });
+      if (!u) return;
+      const curPerms = getUserPermsObj(u);
+      const payload = { allowedSheets: curPerms.allowedSheets || [] };
+      PERM_DEFS.forEach(function (d) {
+        const el = document.getElementById('perm_' + u.UserID + '_' + d.key);
+        payload[d.key] = el ? !!el.checked : !!curPerms[d.key];
+      });
+
+      showLoadingModal('กำลังบันทึกสิทธิ์ผู้ใช้งาน...', u.FullName);
+      try {
+        const res = await callServer('saveUserPermissions', STATE.token, userId, payload);
+        if (!res || !res.success) throw new Error(res ? res.message : 'บันทึกไม่สำเร็จ');
+        if (res.user) {
+          const idx = STATE.users.findIndex(function (x) { return x.UserID === userId; });
+          if (idx !== -1) STATE.users[idx] = res.user;
+        }
+        renderPermissionsView();
+        Toast.fire({ icon: 'success', title: res.message });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+      }
+    }
+
     /* ---------------- Admin: Users, Settings, Year Lock, Backup, Logs ---------------- */
     function renderUsersTable() {
       const pending = STATE.users.filter(function (u) { return u.Status === 'pending'; });
@@ -3437,6 +3712,10 @@
       document.getElementById('usersTableBody').innerHTML = others.map(function (u) {
         return (
           '<tr class="hover:bg-slate-50">' +
+            '<td class="px-4 py-3 text-center whitespace-nowrap">' +
+              '<button onclick="openUserModal(\'' + escapeHtml(u.UserID) + '\')" class="px-2 py-1 rounded bg-amber-50 text-amber-800 text-xs mr-1 cursor-pointer"><i class="fa-solid fa-pen"></i></button>' +
+              '<button onclick="handleDeleteUser(\'' + escapeHtml(u.UserID) + '\')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>' +
+            '</td>' +
             '<td class="px-4 py-3 font-semibold text-blue-900">' + escapeHtml(u.Username) + '</td>' +
             '<td class="px-4 py-3">' + escapeHtml(u.FullName) + '</td>' +
             '<td class="px-4 py-3 text-xs">' + escapeHtml(u.Position || '-') + '<div class="text-slate-400">' + escapeHtml(u.Department || '-') + '</div></td>' +
@@ -3444,10 +3723,6 @@
             '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (u.Role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800') + '">' + (u.Role === 'admin' ? 'Admin' : 'User') + '</span></td>' +
             '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (u.Status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' + (u.Status === 'active' ? 'ใช้งาน' : 'ระงับ') + '</span></td>' +
             '<td class="px-4 py-3 text-xs text-slate-500">' + escapeHtml(u.LastLogin || '-') + '</td>' +
-            '<td class="px-4 py-3 text-center whitespace-nowrap">' +
-              '<button onclick="openUserModal(\'' + escapeHtml(u.UserID) + '\')" class="px-2 py-1 rounded bg-amber-50 text-amber-800 text-xs mr-1 cursor-pointer"><i class="fa-solid fa-pen"></i></button>' +
-              '<button onclick="handleDeleteUser(\'' + escapeHtml(u.UserID) + '\')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>' +
-            '</td>' +
           '</tr>'
         );
       }).join('');
