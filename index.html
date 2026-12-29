@@ -179,6 +179,28 @@
       color: #ffffff;
     }
 
+    #dynamicTableHead th {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #dynamicTableHead th.sortable-th:hover,
+    #dynamicTableHead th.sortable-th:focus,
+    #dynamicTableHead th.sortable-th:active {
+      background-color: #1e3a8a !important;
+      color: #ffffff !important;
+    }
+    #dynamicTableHead th.sortable-th.sort-active {
+      background-color: #1e3a8a !important;
+      color: #fde68a !important;
+    }
+    #dynamicTableHead th.sortable-th.sort-active:hover,
+    #dynamicTableHead th.sortable-th.sort-active:focus,
+    #dynamicTableHead th.sortable-th.sort-active:active {
+      background-color: #1d4ed8 !important;
+      color: #fef08a !important;
+    }
+
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.08); }
     ::-webkit-scrollbar-thumb { background: rgba(30, 58, 138, 0.45); border-radius: 9999px; }
@@ -218,6 +240,7 @@
       .glass-card { background: #ffffff !important; box-shadow: none !important; border: none !important; }
       table { font-size: 10.5px !important; border-collapse: collapse !important; width: 100% !important; }
       th, td { border: 1px solid #cbd5e1 !important; padding: 4px 5px !important; color: #000 !important; }
+      #dynamicTableHead th { background-color: #f1f5f9 !important; color: #000000 !important; }
     }
   </style>
 </head>
@@ -898,7 +921,7 @@
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v18</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v19</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -1984,7 +2007,7 @@
               : 'คลิกเพื่อเรียงลำดับตาม ' + c.label;
             return (
               '<th onclick="toggleSheetSort(' + idx + ')" title="' + escapeHtml(titleHint) + '" ' +
-              'class="px-3 py-3 whitespace-nowrap cursor-pointer select-none hover:bg-slate-800 transition ' + (isActive ? 'text-amber-200' : '') + '">' +
+              'class="px-3 py-3 whitespace-nowrap cursor-pointer select-none sortable-th ' + (isActive ? 'sort-active' : '') + '">' +
                 '<span class="inline-flex items-center gap-1.5">' + escapeHtml(c.label) + iconHtml + '</span>' +
               '</th>'
             );
