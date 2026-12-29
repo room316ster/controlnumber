@@ -815,7 +815,7 @@
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v15</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v17</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -851,6 +851,8 @@
       filteredRows: [],
       sheetPage: 1,
       sheetPageSize: 25,
+      sheetSortCol: null,
+      sheetSortDir: 'desc',
       sheetCache: {},
       logoFileData: null,
       overviewChart: null
@@ -865,6 +867,16 @@
     });
 
     /* ---------------- Helpers ---------------- */
+    function normalizeThaiPhoneInput(val) {
+      const s = String(val === null || val === undefined ? '' : val).trim();
+      if (!s) return '';
+      const digits = s.replace(/[\s\-()]/g, '');
+      if (/^[689]\d{8}$/.test(digits) || /^[23457]\d{7}$/.test(digits)) {
+        return '0' + s;
+      }
+      return s;
+    }
+
     function escapeHtml(str) {
       return String(str === null || str === undefined ? '' : str)
         .replace(/&/g, '&amp;')
@@ -1513,6 +1525,8 @@
       STATE.activeSheetName = sheetName;
       STATE.sheetPage = 1;
       document.getElementById('sheetSearchInput').value = '';
+      STATE.sheetSortCol = null;
+      STATE.sheetSortDir = 'desc';
       document.getElementById('pageTitle').textContent = sheetName.trim();
       showOnlyView('view-sheet');
       setActiveNavHighlight('sheet:' + sheetName);
@@ -1619,6 +1633,56 @@
       }
     }
 
+    function compareCellValues(valA, valB, colType) {
+      const a = String(valA === null || valA === undefined ? '' : valA).trim();
+      const b = String(valB === null || valB === undefined ? '' : valB).trim();
+      if (a === b) return 0;
+
+      // 1. Slash-year pattern (e.g. 22/2569, ปพ10/2569, อ บป2/2569)
+      const slashA = a.match(/^(.*?)(\d+)\s*\/\s*(\d{4})\s*$/);
+      const slashB = b.match(/^(.*?)(\d+)\s*\/\s*(\d{4})\s*$/);
+      if (slashA && slashB) {
+        const yearDiff = parseInt(slashA[3], 10) - parseInt(slashB[3], 10);
+        if (yearDiff !== 0) return yearDiff;
+        const seqDiff = parseInt(slashA[2], 10) - parseInt(slashB[2], 10);
+        if (seqDiff !== 0) return seqDiff;
+        return slashA[1].trim().localeCompare(slashB[1].trim(), 'th', { numeric: true, sensitivity: 'base' });
+      }
+
+      // 2. Date / Timestamp values
+      if (
+        colType === 'date' ||
+        colType === 'auto_timestamp' ||
+        colType === 'auto_updated_at' ||
+        (/^\d{4}-\d{2}-\d{2}/.test(a) && /^\d{4}-\d{2}-\d{2}/.test(b))
+      ) {
+        const tA = Date.parse(a.replace(' ', 'T'));
+        const tB = Date.parse(b.replace(' ', 'T'));
+        if (!isNaN(tA) && !isNaN(tB) && tA !== tB) return tA - tB;
+      }
+
+      // 3. Pure numeric values
+      const numA = a.replace(/,/g, '');
+      const numB = b.replace(/,/g, '');
+      if (/^-?\d+(?:\.\d+)?$/.test(numA) && /^-?\d+(?:\.\d+)?$/.test(numB)) {
+        return parseFloat(numA) - parseFloat(numB);
+      }
+
+      // 4. Fallback Thai locale compare (numeric-aware)
+      return a.localeCompare(b, 'th', { numeric: true, sensitivity: 'base' });
+    }
+
+    function toggleSheetSort(colIdx) {
+      if (STATE.sheetSortCol === colIdx) {
+        STATE.sheetSortDir = STATE.sheetSortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        STATE.sheetSortCol = colIdx;
+        STATE.sheetSortDir = 'desc';
+      }
+      STATE.sheetPage = 1;
+      applySheetFilter(false);
+    }
+
     function applySheetFilter(resetPage) {
       if (resetPage) STATE.sheetPage = 1;
       const q = (document.getElementById('sheetSearchInput').value || '').trim().toLowerCase();
@@ -1629,6 +1693,28 @@
           return row.values.join(' ').toLowerCase().indexOf(q) !== -1;
         });
       }
+
+      const s = STATE.activeSchema;
+      if (s && s.colCount > 0) {
+        if (STATE.sheetSortCol === null || STATE.sheetSortCol < 0 || STATE.sheetSortCol >= s.colCount) {
+          STATE.sheetSortCol = s.autoNumColIdx >= 0 ? s.autoNumColIdx : 0;
+          STATE.sheetSortDir = STATE.sheetSortDir || 'desc';
+        }
+        const sortCol = STATE.sheetSortCol;
+        const sortDir = STATE.sheetSortDir === 'asc' ? 1 : -1;
+        const colType = s.columns[sortCol] ? s.columns[sortCol].type : 'text';
+        STATE.filteredRows.sort(function (ra, rb) {
+          const va = ra.values[sortCol] !== undefined && ra.values[sortCol] !== null ? String(ra.values[sortCol]).trim() : '';
+          const vb = rb.values[sortCol] !== undefined && rb.values[sortCol] !== null ? String(rb.values[sortCol]).trim() : '';
+          if (!va && !vb) return (rb.rowIndex - ra.rowIndex);
+          if (!va) return 1;
+          if (!vb) return -1;
+          const cmp = compareCellValues(va, vb, colType);
+          if (cmp !== 0) return cmp * sortDir;
+          return (rb.rowIndex - ra.rowIndex) * (sortDir === 1 ? -1 : 1);
+        });
+      }
+
       document.getElementById('sheetFilteredCount').textContent =
         'พบ ' + STATE.filteredRows.length.toLocaleString() + ' รายการ';
       renderDynamicTable();
@@ -1653,8 +1739,22 @@
 
       thead.innerHTML =
         '<tr>' +
-          s.columns.map(function (c) {
-            return '<th class="px-3 py-3 whitespace-nowrap">' + escapeHtml(c.label) + '</th>';
+          s.columns.map(function (c, idx) {
+            const isActive = STATE.sheetSortCol === idx;
+            const iconHtml = isActive
+              ? (STATE.sheetSortDir === 'desc'
+                  ? '<i class="fa-solid fa-sort-down text-amber-400 no-print"></i>'
+                  : '<i class="fa-solid fa-sort-up text-amber-400 no-print"></i>')
+              : '<i class="fa-solid fa-sort text-slate-400 opacity-50 no-print"></i>';
+            const titleHint = isActive
+              ? (STATE.sheetSortDir === 'desc' ? 'เรียง: มาก → น้อย (คลิกเพื่อสลับเป็น น้อย → มาก)' : 'เรียง: น้อย → มาก (คลิกเพื่อสลับเป็น มาก → น้อย)')
+              : 'คลิกเพื่อเรียงลำดับตาม ' + c.label;
+            return (
+              '<th onclick="toggleSheetSort(' + idx + ')" title="' + escapeHtml(titleHint) + '" ' +
+              'class="px-3 py-3 whitespace-nowrap cursor-pointer select-none hover:bg-slate-800 transition ' + (isActive ? 'text-amber-200' : '') + '">' +
+                '<span class="inline-flex items-center gap-1.5">' + escapeHtml(c.label) + iconHtml + '</span>' +
+              '</th>'
+            );
           }).join('') +
           '<th class="px-3 py-3 text-center whitespace-nowrap no-print">จัดการ</th>' +
         '</tr>';
@@ -1833,11 +1933,14 @@
             '</div>'
           );
         }
+        const isPhoneCol = /เบอร์โทร|โทรศัพท์|^โทร/.test(c.label);
         const badge = c.type === 'auto_number' && !isEdit ? ' <span class="text-amber-700 font-bold">(รันอัตโนมัติ)</span>' : '';
         return (
           '<div>' +
             '<label class="block text-xs font-semibold text-slate-700 mb-1">' + escapeHtml(c.uniqueLabel) + badge + '</label>' +
-            '<input type="text" id="' + id + '" value="' + escapeHtml(val) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            '<input type="' + (isPhoneCol ? 'tel' : 'text') + '" id="' + id + '" value="' + escapeHtml(isPhoneCol ? normalizeThaiPhoneInput(val) : val) + '"' +
+            (isPhoneCol ? ' placeholder="เช่น 0812345678" onblur="this.value=normalizeThaiPhoneInput(this.value)"' : '') +
+            ' class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
           '</div>'
         );
       }).join('');
@@ -2357,7 +2460,7 @@
             '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
               '<input id="regPosition" type="text" placeholder="ตำแหน่ง" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<input id="regDepartment" type="text" placeholder="ฝ่าย/กลุ่มงาน" class="px-3 py-2 border border-slate-300 rounded-xl">' +
-              '<input id="regPhone" type="text" placeholder="เบอร์โทร" class="px-3 py-2 border border-slate-300 rounded-xl">' +
+              '<input id="regPhone" type="tel" placeholder="เบอร์โทร (เช่น 0812345678)" onblur="this.value=normalizeThaiPhoneInput(this.value)" class="px-3 py-2 border border-slate-300 rounded-xl">' +
             '</div>' +
           '</div>',
         showCancelButton: true,
@@ -2378,7 +2481,7 @@
             username: username, email: email, password: password, fullName: fullName,
             position: document.getElementById('regPosition').value.trim(),
             department: document.getElementById('regDepartment').value.trim(),
-            phone: document.getElementById('regPhone').value.trim()
+            phone: normalizeThaiPhoneInput(document.getElementById('regPhone').value.trim())
           };
         }
       });
@@ -2426,7 +2529,7 @@
             '<input id="profFullName" type="text" value="' + escapeHtml(u.FullName) + '" placeholder="ชื่อ-นามสกุล *" class="w-full px-3 py-2 border border-slate-300 rounded-xl">' +
             '<div class="grid grid-cols-2 gap-2">' +
               '<input id="profEmail" type="email" value="' + escapeHtml(u.Email || '') + '" placeholder="อีเมล" class="px-3 py-2 border border-slate-300 rounded-xl">' +
-              '<input id="profPhone" type="text" value="' + escapeHtml(u.Phone || '') + '" placeholder="เบอร์โทร" class="px-3 py-2 border border-slate-300 rounded-xl">' +
+              '<input id="profPhone" type="tel" value="' + escapeHtml(normalizeThaiPhoneInput(u.Phone || '')) + '" placeholder="เบอร์โทร (เช่น 0812345678)" onblur="this.value=normalizeThaiPhoneInput(this.value)" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<input id="profPosition" type="text" value="' + escapeHtml(u.Position || '') + '" placeholder="ตำแหน่ง" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<input id="profDepartment" type="text" value="' + escapeHtml(u.Department || '') + '" placeholder="ฝ่าย/กลุ่มงาน" class="px-3 py-2 border border-slate-300 rounded-xl">' +
             '</div>' +
@@ -2441,7 +2544,7 @@
           return {
             fullName: fullName,
             email: document.getElementById('profEmail').value.trim(),
-            phone: document.getElementById('profPhone').value.trim(),
+            phone: normalizeThaiPhoneInput(document.getElementById('profPhone').value.trim()),
             position: document.getElementById('profPosition').value.trim(),
             department: document.getElementById('profDepartment').value.trim()
           };
@@ -2580,7 +2683,7 @@
             '<input id="uFull" type="text" value="' + escapeHtml(u.FullName) + '" placeholder="ชื่อ-นามสกุล *" class="w-full px-3 py-2 border border-slate-300 rounded-xl">' +
             '<div class="grid grid-cols-2 gap-2">' +
               '<input id="uEmail" type="email" value="' + escapeHtml(u.Email || '') + '" placeholder="อีเมล" class="px-3 py-2 border border-slate-300 rounded-xl">' +
-              '<input id="uPhone" type="text" value="' + escapeHtml(u.Phone || '') + '" placeholder="เบอร์โทร" class="px-3 py-2 border border-slate-300 rounded-xl">' +
+              '<input id="uPhone" type="tel" value="' + escapeHtml(normalizeThaiPhoneInput(u.Phone || '')) + '" placeholder="เบอร์โทร (เช่น 0812345678)" onblur="this.value=normalizeThaiPhoneInput(this.value)" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<input id="uPos" type="text" value="' + escapeHtml(u.Position || '') + '" placeholder="ตำแหน่ง" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<input id="uDept" type="text" value="' + escapeHtml(u.Department || '') + '" placeholder="ฝ่าย/กลุ่มงาน" class="px-3 py-2 border border-slate-300 rounded-xl">' +
               '<select id="uRole" class="px-3 py-2 border border-slate-300 rounded-xl"><option value="user" ' + (u.Role !== 'admin' ? 'selected' : '') + '>User</option><option value="admin" ' + (u.Role === 'admin' ? 'selected' : '') + '>Admin</option></select>' +
@@ -2597,7 +2700,7 @@
             password: document.getElementById('uPass').value,
             fullName: document.getElementById('uFull').value.trim(),
             email: document.getElementById('uEmail').value.trim(),
-            phone: document.getElementById('uPhone').value.trim(),
+            phone: normalizeThaiPhoneInput(document.getElementById('uPhone').value.trim()),
             position: document.getElementById('uPos').value.trim(),
             department: document.getElementById('uDept').value.trim(),
             role: document.getElementById('uRole').value,
