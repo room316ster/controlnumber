@@ -527,6 +527,32 @@
 
         <!-- ==================== VIEW 1: DASHBOARD ==================== -->
         <section id="view-dashboard" class="app-view-section space-y-6">
+          <!-- Prominent Global Search Bar across ALL tables -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 border border-sky-200/80">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-sky-700 text-sm"></i>
+                <input
+                  type="text"
+                  id="dashboardGlobalSearchInput"
+                  onkeydown="if(event.key==='Enter') runGlobalSearchFromInput('dashboardGlobalSearchInput')"
+                  placeholder="ค้นหาข้อมูลทั้งหมดทุกตาราง... เช่น เลขคำสั่ง, หมายเลขคดี, โจทก์, จำเลย, ชื่อเรื่อง, ชื่อผู้บันทึก (คั่นหลายคำได้)"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="runGlobalSearchFromInput('dashboardGlobalSearchInput')"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-sky-700 hover:from-blue-800 hover:to-sky-600 text-white text-sm font-semibold shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <i class="fa-solid fa-globe"></i><span>ค้นหาทุกตาราง</span>
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1.5 flex flex-wrap items-center gap-2">
+              <span><i class="fa-regular fa-lightbulb text-amber-500 mr-1"></i>รองรับพิมพ์หลายคำเว้นวรรค เช่น <code>2569 รับรอง</code> หรือกดคีย์ลัด <code>Ctrl+K</code> ได้จากทุกหน้า</span>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="glass-card rounded-2xl p-5 border-l-4 border-blue-800">
               <div class="text-xs text-slate-500 font-medium">จำนวนเมนูทะเบียน (ชีตในไฟล์)</div>
@@ -592,15 +618,25 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-              <div class="relative flex-1 min-w-[220px] max-w-md">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                <input
-                  type="text"
-                  id="sheetSearchInput"
-                  oninput="applySheetFilter(true)"
-                  placeholder="ค้นหาได้ทุกคอลัมน์ในทะเบียนนี้..."
-                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                <div class="relative flex-1 min-w-[200px] max-w-md">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                  <input
+                    type="text"
+                    id="sheetSearchInput"
+                    oninput="applySheetFilter(true)"
+                    placeholder="ค้นหาได้ทุกคอลัมน์ในทะเบียนนี้ (เว้นวรรคหลายคำได้)..."
+                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onclick="searchCurrentQueryAcrossAllSheets()"
+                  class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  title="นำคำค้นไปค้นหาในทุกตารางทั้งหมด"
+                >
+                  <i class="fa-solid fa-globe"></i><span>ค้นหาทุกตาราง</span>
+                </button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="openSheetImportModal()" class="admin-only hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
@@ -917,11 +953,63 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== VIEW 7: GLOBAL SEARCH ALL TABLES ==================== -->
+        <section id="view-search" class="app-view-section hidden space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                  <i class="fa-solid fa-globe text-sky-700 mr-2"></i>ค้นหาข้อมูลทั้งหมดทุกตาราง
+                </h3>
+                <p class="text-xs text-slate-500">ค้นหาพร้อมกันจากทุกคอลัมน์ในทุกชีตทะเบียนที่ท่านมีสิทธิ์เข้าถึง (รองรับหลายคำคั่นด้วยเว้นวรรค)</p>
+              </div>
+              <button
+                type="button"
+                onclick="exportGlobalSearchExcel()"
+                id="btnExportGlobalSearch"
+                class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <i class="fa-solid fa-file-excel"></i><span>ส่งออกผลลัพธ์ Excel</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                <input
+                  type="text"
+                  id="globalSearchPageInput"
+                  onkeydown="if(event.key==='Enter') runGlobalSearchFromInput('globalSearchPageInput')"
+                  placeholder="พิมพ์คำค้นหา เช่น เลขคำสั่ง, หมายเลขคดี, ชื่อ-นามสกุล, โจทก์, จำเลย, หมายเหตุ..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="runGlobalSearchFromInput('globalSearchPageInput')"
+                class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <i class="fa-solid fa-magnifying-glass"></i><span>ค้นหาทุกตาราง</span>
+              </button>
+            </div>
+
+            <div id="globalSearchSummary" class="text-xs text-slate-600 hidden"></div>
+            <div id="globalSearchSheetPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="globalSearchPageResults" class="space-y-3">
+            <div class="glass-card rounded-2xl p-10 text-center text-slate-400 text-sm">
+              <i class="fa-solid fa-globe text-4xl mb-2 block text-sky-300"></i>
+              พิมพ์คำที่ต้องการค้นหาด้านบน แล้วกด <strong>ค้นหาทุกตาราง</strong> หรือกด <code>Enter</code>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v19</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v20</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -951,6 +1039,15 @@
       logs: [],
       trashItems: [],
       trashCount: 0,
+      globalSearchState: {
+        query: '',
+        results: [],
+        sheetCounts: [],
+        activeSheetFilter: '',
+        totalMatched: 0,
+        searchedSheets: 0,
+        truncated: false
+      },
       triggerStatus: { autoBackup: false },
       activeView: 'dashboard',
       activeSheetName: null,
@@ -1525,7 +1622,8 @@
         users: 'จัดการบัญชีผู้ใช้งาน & อนุมัติสมาชิก',
         settings: 'ตั้งค่าระบบ API ล็อกปี และสำรองข้อมูล',
         logs: 'ประวัติการใช้งานระบบ (Audit Logs)',
-        trash: 'ถังขยะและกู้คืนข้อมูล (Recycle Bin)'
+        trash: 'ถังขยะและกู้คืนข้อมูล (Recycle Bin)',
+        search: 'ค้นหาข้อมูลทั้งหมดทุกตาราง'
       };
       document.getElementById('pageTitle').textContent = titles[tab] || tab;
       showOnlyView('view-' + tab);
@@ -1910,8 +2008,14 @@
       const extraIdx = s ? getExtraFilterColIndex(s) : -1;
       const firstDateIdx = s ? s.columns.findIndex(function (c) { return c.type === 'date'; }) : -1;
 
+      const qTerms = q ? q.split(/\s+/).filter(Boolean) : [];
       STATE.filteredRows = STATE.activeRows.filter(function (row) {
-        if (q && row.values.join(' ').toLowerCase().indexOf(q) === -1) return false;
+        if (qTerms.length > 0) {
+          const hay = row.values.join(' ').toLowerCase();
+          for (let ti = 0; ti < qTerms.length; ti++) {
+            if (hay.indexOf(qTerms[ti]) === -1) return false;
+          }
+        }
 
         if (filterYear && s) {
           let rowYear = '';
@@ -2022,9 +2126,13 @@
       const slice = STATE.filteredRows.slice(start, start + STATE.sheetPageSize);
 
       if (slice.length === 0) {
+        const curQ = (document.getElementById('sheetSearchInput').value || '').trim();
+        const searchAllBtn = curQ
+          ? '<div class="mt-3"><button type="button" onclick="searchCurrentQueryAcrossAllSheets()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-globe mr-1.5"></i>ค้นหา "' + escapeHtml(curQ) + '" ในทุกตารางทั้งหมด</button></div>'
+          : '';
         tbody.innerHTML =
           '<tr><td colspan="' + (s.colCount + 1) + '" class="px-4 py-12 text-center text-slate-400">' +
-          '<i class="fa-solid fa-folder-open text-3xl mb-2 block"></i>ยังไม่มีข้อมูลหรือค้นหาไม่พบ</td></tr>';
+          '<i class="fa-solid fa-folder-open text-3xl mb-2 block"></i>ยังไม่มีข้อมูลหรือค้นหาไม่พบ' + searchAllBtn + '</td></tr>';
       } else {
         const isAdmin = STATE.user && STATE.user.Role === 'admin';
         tbody.innerHTML = slice.map(function (row) {
@@ -2450,73 +2558,205 @@
       }
     });
 
-    async function openGlobalSearchModal(prefill) {
-      Swal.fire({
-        title: 'ค้นหาข้ามทุกทะเบียน',
-        width: 780,
-        html:
-          '<div class="text-left space-y-3">' +
-            '<div class="flex gap-2">' +
-              '<input id="globalSearchInput" type="text" value="' + escapeHtml(prefill || '') + '" placeholder="พิมพ์เลขคำสั่ง, หมายเลขคดี, โจทก์, จำเลย, ชื่อเรื่อง..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500">' +
-              '<button id="globalSearchBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"><i class="fa-solid fa-magnifying-glass mr-1"></i>ค้นหา</button>' +
-            '</div>' +
-            '<div id="globalSearchResults" class="max-h-[55vh] overflow-y-auto space-y-2 text-xs text-slate-500">' +
-              '<div class="text-center py-8"><i class="fa-solid fa-globe text-2xl text-slate-300 mb-2 block"></i>ค้นหาพร้อมกันจากทุกชีตที่ท่านมีสิทธิ์เข้าถึง (กด Ctrl+K ได้ทุกเวลา)</div>' +
-            '</div>' +
-          '</div>',
-        showConfirmButton: false,
-        showCloseButton: true,
-        didOpen: function () {
-          const inp = document.getElementById('globalSearchInput');
-          const btn = document.getElementById('globalSearchBtn');
-          const runSearch = async function () {
-            const q = (inp.value || '').trim();
-            const box = document.getElementById('globalSearchResults');
-            if (!q) {
-              box.innerHTML = '<div class="text-center py-6 text-amber-700">กรุณากรอกคำที่ต้องการค้นหา</div>';
-              return;
-            }
-            box.innerHTML = '<div class="text-center py-8 text-blue-800"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังค้นหาข้ามทุกทะเบียน...</div>';
-            try {
-              const res = await callServer('searchAllSheets', STATE.token, q);
-              if (!res || !res.success) throw new Error(res ? res.message : 'ค้นหาไม่สำเร็จ');
-              if (!res.results || res.results.length === 0) {
-                box.innerHTML = '<div class="text-center py-8 text-slate-400">ไม่พบรายการที่ตรงกับ "<strong>' + escapeHtml(q) + '</strong>" (ค้นหาแล้ว ' + res.searchedSheets + ' ชีต)</div>';
-                return;
-              }
-              box.innerHTML =
-                '<div class="text-[11px] text-slate-500 px-1">พบ <strong>' + res.totalMatched + '</strong> รายการ จาก ' + res.searchedSheets + ' ชีต' + (res.truncated ? ' (แสดง 80 รายการแรก)' : '') + '</div>' +
-                res.results.map(function (item) {
-                  const safeSheet = escapeHtml(item.sheetName).replace(/'/g, '&#39;');
-                  const safeFilter = escapeHtml(item.primaryNumber || q).replace(/'/g, '&#39;');
-                  return (
-                    '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50/60 transition flex flex-wrap items-start justify-between gap-2">' +
-                      '<div class="min-w-0 flex-1 space-y-1">' +
-                        '<div class="flex flex-wrap items-center gap-1.5">' +
-                          '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:' + escapeHtml(item.color) + '">' + escapeHtml(item.displayName) + '</span>' +
-                          (item.primaryNumber ? '<span class="font-bold text-blue-900">' + escapeHtml(item.primaryNumber) + '</span>' : '') +
-                          '<span class="text-[10px] text-slate-400">แถว ' + item.rowIndex + '</span>' +
-                        '</div>' +
-                        '<div class="text-xs text-slate-700 leading-snug">' +
-                          item.snippetPairs.map(function (p) {
-                            return '<span class="mr-2"><span class="text-slate-400">' + escapeHtml(p.label) + ':</span> ' + escapeHtml(p.value) + '</span>';
-                          }).join('') +
-                        '</div>' +
-                      '</div>' +
-                      '<button type="button" onclick="jumpToSearchResult(\'' + safeSheet + '\', \'' + safeFilter + '\')" class="px-2.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-[11px] font-semibold shrink-0 cursor-pointer">เปิดในทะเบียน</button>' +
-                    '</div>'
-                  );
-                }).join('');
-            } catch (err) {
-              box.innerHTML = '<div class="text-center py-6 text-rose-600">' + escapeHtml(err.message) + '</div>';
-            }
-          };
-          btn.addEventListener('click', runSearch);
-          inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') runSearch(); });
-          inp.focus();
-          if (prefill) runSearch();
+    function highlightTermsHtml(text, query) {
+      let safe = escapeHtml(text || '');
+      const terms = String(query || '').trim().split(/\s+/).filter(Boolean);
+      if (!terms.length) return safe;
+      const escapedTerms = terms
+        .map(function (t) { return escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); })
+        .filter(Boolean)
+        .sort(function (a, b) { return b.length - a.length; });
+      if (!escapedTerms.length) return safe;
+      try {
+        const rx = new RegExp('(' + escapedTerms.join('|') + ')', 'gi');
+        return safe.replace(rx, '<mark class="bg-amber-200 text-slate-900 rounded px-0.5 font-semibold">$1</mark>');
+      } catch (e) {
+        return safe;
+      }
+    }
+
+    function openGlobalSearchModal(prefill) {
+      switchSystemTab('search');
+      const inp = document.getElementById('globalSearchPageInput');
+      if (inp) {
+        if (prefill !== undefined && prefill !== null && String(prefill).trim() !== '') {
+          inp.value = String(prefill).trim();
+          runGlobalSearch(inp.value);
+        } else {
+          setTimeout(function () { inp.focus(); }, 60);
         }
+      }
+    }
+
+    function runGlobalSearchFromInput(inputId) {
+      const src = document.getElementById(inputId);
+      const q = src ? src.value.trim() : '';
+      if (STATE.activeView !== 'search') {
+        switchSystemTab('search');
+      }
+      const pageInp = document.getElementById('globalSearchPageInput');
+      if (pageInp) pageInp.value = q;
+      const dashInp = document.getElementById('dashboardGlobalSearchInput');
+      if (dashInp && inputId !== 'dashboardGlobalSearchInput') dashInp.value = q;
+      if (!q) {
+        Toast.fire({ icon: 'warning', title: 'กรุณากรอกคำที่ต้องการค้นหา' });
+        if (pageInp) pageInp.focus();
+        return;
+      }
+      runGlobalSearch(q);
+    }
+
+    function searchCurrentQueryAcrossAllSheets() {
+      const inp = document.getElementById('sheetSearchInput');
+      const q = inp ? inp.value.trim() : '';
+      openGlobalSearchModal(q);
+    }
+
+    async function runGlobalSearch(query) {
+      const q = String(query || '').trim();
+      const box = document.getElementById('globalSearchPageResults');
+      const pills = document.getElementById('globalSearchSheetPills');
+      const sum = document.getElementById('globalSearchSummary');
+      const exportBtn = document.getElementById('btnExportGlobalSearch');
+      if (!q || !box) return;
+
+      box.innerHTML =
+        '<div class="glass-card rounded-2xl p-10 text-center text-blue-800 text-sm">' +
+        '<i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>กำลังค้นหา "<strong>' + escapeHtml(q) + '</strong>" ในทุกตารางทั้งหมด...</div>';
+      if (pills) pills.innerHTML = '';
+      if (sum) sum.classList.add('hidden');
+      if (exportBtn) exportBtn.classList.add('hidden');
+
+      try {
+        const res = await callServer('searchAllSheets', STATE.token, q);
+        if (!res || !res.success) throw new Error(res ? res.message : 'ค้นหาไม่สำเร็จ');
+        STATE.globalSearchState = {
+          query: q,
+          results: res.results || [],
+          sheetCounts: res.sheetCounts || [],
+          activeSheetFilter: '',
+          totalMatched: res.totalMatched || 0,
+          searchedSheets: res.searchedSheets || 0,
+          truncated: !!res.truncated
+        };
+        renderGlobalSearchPage();
+      } catch (err) {
+        box.innerHTML =
+          '<div class="glass-card rounded-2xl p-8 text-center text-rose-600 text-sm">' +
+          '<i class="fa-solid fa-circle-exclamation text-2xl mb-2 block"></i>' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function setGlobalSearchSheetFilter(sheetName) {
+      STATE.globalSearchState.activeSheetFilter = sheetName || '';
+      renderGlobalSearchPage();
+    }
+
+    function renderGlobalSearchPage() {
+      const st = STATE.globalSearchState;
+      const box = document.getElementById('globalSearchPageResults');
+      const pills = document.getElementById('globalSearchSheetPills');
+      const sum = document.getElementById('globalSearchSummary');
+      const exportBtn = document.getElementById('btnExportGlobalSearch');
+      if (!box) return;
+
+      if (!st.results || st.results.length === 0) {
+        if (sum) {
+          sum.innerHTML = 'ค้นหาครบแล้ว <strong>' + st.searchedSheets + '</strong> ตาราง — ไม่พบรายการที่ตรงกับ "<strong>' + escapeHtml(st.query) + '</strong>"';
+          sum.classList.remove('hidden');
+        }
+        if (pills) pills.innerHTML = '';
+        if (exportBtn) exportBtn.classList.add('hidden');
+        box.innerHTML =
+          '<div class="glass-card rounded-2xl p-10 text-center text-slate-400 text-sm">' +
+          '<i class="fa-solid fa-magnifying-glass text-3xl mb-2 block"></i>ไม่พบข้อมูลในตารางใดๆ กรุณาลองใช้คำค้นที่สั้นลง</div>';
+        return;
+      }
+
+      if (sum) {
+        sum.innerHTML =
+          'พบทั้งหมด <strong>' + st.totalMatched.toLocaleString() + '</strong> รายการ ใน <strong>' + st.sheetCounts.length + '</strong> ตาราง ' +
+          '(ค้นหาจาก <strong>' + st.searchedSheets + '</strong> ตาราง)' +
+          (st.truncated ? ' <span class="text-amber-700 font-semibold">• แสดงสูงสุด 300 รายการแรก</span>' : '');
+        sum.classList.remove('hidden');
+      }
+      if (exportBtn) exportBtn.classList.remove('hidden');
+
+      if (pills) {
+        const allActive = !st.activeSheetFilter;
+        let pHtml =
+          '<button type="button" onclick="setGlobalSearchSheetFilter(\'\')" class="px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ' +
+          (allActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50') + '">' +
+          'ทั้งหมด (' + st.results.length + ')</button>';
+        st.sheetCounts.forEach(function (sc) {
+          const isAct = st.activeSheetFilter === sc.sheetName;
+          const safeS = escapeHtml(sc.sheetName).replace(/'/g, '&#39;');
+          pHtml +=
+            '<button type="button" onclick="setGlobalSearchSheetFilter(\'' + safeS + '\')" class="px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ' +
+            (isAct ? 'text-white border-transparent shadow' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50') + '" ' +
+            (isAct ? 'style="background:' + escapeHtml(sc.color) + '"' : '') + '>' +
+            escapeHtml(sc.displayName) + ' (' + sc.count + ')</button>';
+        });
+        pills.innerHTML = pHtml;
+      }
+
+      const shown = st.activeSheetFilter
+        ? st.results.filter(function (it) { return it.sheetName === st.activeSheetFilter; })
+        : st.results;
+
+      box.innerHTML = shown.map(function (item) {
+        const safeSheet = escapeHtml(item.sheetName).replace(/'/g, '&#39;');
+        const safeFilter = escapeHtml(item.primaryNumber || st.query).replace(/'/g, '&#39;');
+        const safeFile = item.fileUrl ? escapeHtml(item.fileUrl).replace(/'/g, '&#39;') : '';
+        const safeTitle = escapeHtml(item.displayName).replace(/'/g, '&#39;');
+        return (
+          '<div class="glass-card rounded-2xl p-4 hover:shadow-lg transition border-l-4 flex flex-col md:flex-row md:items-start justify-between gap-3" style="border-left-color:' + escapeHtml(item.color) + '">' +
+            '<div class="min-w-0 flex-1 space-y-2">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:' + escapeHtml(item.color) + '">' + escapeHtml(item.displayName) + '</span>' +
+                (item.primaryNumber ? '<span class="font-bold text-blue-900 text-sm">' + highlightTermsHtml(item.primaryNumber, st.query) + '</span>' : '') +
+                '<span class="text-[11px] text-slate-400">แถว ' + item.rowIndex + '</span>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-xs">' +
+                item.snippetPairs.map(function (p) {
+                  return '<div class="min-w-0 break-words"><span class="text-slate-400 font-medium">' + escapeHtml(p.label) + ':</span> <span class="text-slate-800">' + highlightTermsHtml(p.value, st.query) + '</span></div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap md:flex-col gap-1.5 shrink-0">' +
+              '<button type="button" onclick="jumpToSearchResult(\'' + safeSheet + '\', \'' + safeFilter + '\')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>เปิดในตาราง</button>' +
+              (safeFile ? '<button type="button" onclick="openInlineFilePreview(\'' + safeFile + '\', \'' + safeTitle + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>ดูไฟล์</button>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function exportGlobalSearchExcel() {
+      const st = STATE.globalSearchState;
+      const shown = st.activeSheetFilter
+        ? st.results.filter(function (it) { return it.sheetName === st.activeSheetFilter; })
+        : st.results;
+      if (!shown || shown.length === 0) {
+        Toast.fire({ icon: 'warning', title: 'ไม่มีข้อมูลสำหรับส่งออก' });
+        return;
+      }
+      const rows = shown.map(function (it) {
+        const obj = {
+          'ชื่อตาราง': it.displayName,
+          'เลขที่หลัก': it.primaryNumber || '',
+          'แถว': it.rowIndex,
+          'รายละเอียด': it.snippetPairs.map(function (p) { return p.label + ': ' + p.value; }).join(' | '),
+          'ลิงก์ไฟล์': it.fileUrl || ''
+        };
+        return obj;
       });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'ผลการค้นหา');
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, 'ค้นหาทุกตาราง_' + stamp + '.xlsx');
+      Toast.fire({ icon: 'success', title: 'ส่งออก Excel สำเร็จ (' + shown.length + ' รายการ)' });
     }
 
     async function jumpToSearchResult(sheetName, filterText) {

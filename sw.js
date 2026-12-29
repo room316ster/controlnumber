@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saraban-pwa-v19';
+const CACHE_NAME = 'saraban-pwa-v20';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
