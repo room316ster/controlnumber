@@ -398,6 +398,10 @@
           <i class="fa-solid fa-shield-halved w-5 text-center text-emerald-400 shrink-0"></i>
           <span class="truncate">ตรวจสอบความถูกต้องเลขที่หนังสือ/คำสั่ง</span>
         </button>
+        <button type="button" onclick="openGlobalSearchModal()" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sky-300 cursor-pointer" title="ค้นหาข้ามทุกทะเบียน (Ctrl+K)">
+          <i class="fa-solid fa-magnifying-glass-plus w-5 text-center text-sky-400 shrink-0"></i>
+          <span class="truncate">ค้นหาข้ามทุกทะเบียน</span>
+        </button>
 
         <!-- Dynamic Sheet Menus injected here -->
         <div id="dynamicSheetMenus" class="space-y-1 pt-1"></div>
@@ -426,6 +430,13 @@
           <i class="fa-solid fa-clock-rotate-left w-5 text-center text-cyan-400 shrink-0"></i>
           <span class="truncate">ประวัติการใช้งาน</span>
         </button>
+        <button onclick="switchSystemTab('trash')" data-nav="trash" class="admin-only hidden nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-rose-300 cursor-pointer">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i class="fa-solid fa-trash-can-arrow-up w-5 text-center text-rose-400 shrink-0"></i>
+            <span class="truncate">ถังขยะ (กู้คืนข้อมูล)</span>
+          </span>
+          <span id="trashCountBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
+        </button>
       </nav>
 
       <div class="p-3 border-t border-white/10">
@@ -450,6 +461,13 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            onclick="openGlobalSearchModal()"
+            class="px-2.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            title="ค้นหาข้ามทุกทะเบียน (Ctrl+K)"
+          >
+            <i class="fa-solid fa-magnifying-glass"></i><span class="hidden md:inline">ค้นหาทุกทะเบียน</span>
+          </button>
           <button
             onclick="triggerPwaInstall()"
             id="installPwaTopBtn"
@@ -541,6 +559,9 @@
                 <button id="btnBulkReserveSheet" onclick="openBulkReserveSheetModal()" class="hidden px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-layer-group"></i><span>จองหลายเลข</span>
                 </button>
+                <button id="btnCheckNumHealth" onclick="openNumberHealthCheckModal()" class="hidden px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="ตรวจสอบเลขซ้ำและเลขที่ข้ามหาย">
+                  <i class="fa-solid fa-stethoscope"></i><span>ตรวจเลขซ้ำ/หาย</span>
+                </button>
                 <button onclick="openAddColumnModal()" class="admin-only hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-table-columns"></i><span>เพิ่มคอลัมน์</span>
                 </button>
@@ -572,6 +593,31 @@
                   <i id="sheetRefreshIcon" class="fa-solid fa-rotate"></i>
                 </button>
               </div>
+            </div>
+
+            <!-- Feature #2: Advanced Filter Bar -->
+            <div id="sheetAdvancedFilterBar" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+              <span class="text-slate-500 font-semibold flex items-center gap-1"><i class="fa-solid fa-filter text-blue-700"></i>ตัวกรอง:</span>
+              <select id="filterSheetYear" onchange="applySheetFilter(true)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">ทุกปี พ.ศ.</option>
+              </select>
+              <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl px-2 py-1">
+                <span class="text-slate-400">ตั้งแต่</span>
+                <input type="date" id="filterDateFrom" onchange="applySheetFilter(true)" class="text-slate-700 outline-none bg-transparent" />
+                <span class="text-slate-400">ถึง</span>
+                <input type="date" id="filterDateTo" onchange="applySheetFilter(true)" class="text-slate-700 outline-none bg-transparent" />
+              </div>
+              <select id="filterFileStatus" onchange="applySheetFilter(true)" class="hidden px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">ไฟล์แนบ: ทั้งหมด</option>
+                <option value="with">มีไฟล์แนบแล้ว</option>
+                <option value="without">ยังไม่แนบไฟล์</option>
+              </select>
+              <select id="filterExtraCol" onchange="applySheetFilter(true)" class="hidden px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 max-w-[220px]">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <button type="button" onclick="resetSheetFilters()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+                <i class="fa-solid fa-filter-circle-xmark mr-1"></i>ล้างตัวกรอง
+              </button>
             </div>
           </div>
 
@@ -811,11 +857,48 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== VIEW 6: TRASH / RECYCLE BIN (ADMIN) ==================== -->
+        <section id="view-trash" class="app-view-section hidden space-y-4">
+          <div class="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                <i class="fa-solid fa-trash-can-arrow-up text-rose-600 mr-2"></i>ถังขยะและกู้คืนข้อมูล (Recycle Bin)
+              </h3>
+              <p class="text-xs text-slate-500">รายการที่ลบจากทุกทะเบียนจะถูกเก็บไว้ที่นี่ชั่วคราว สามารถกู้คืนกลับเข้าชีตเดิมได้ตลอดเวลา</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="loadTrashView()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-rotate mr-1"></i>รีเฟรช
+              </button>
+              <button onclick="handlePurgeTrash('__ALL__')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-dumpster-fire mr-1"></i>ล้างถังขยะทั้งหมด
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead class="bg-rose-900 text-white text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 whitespace-nowrap">วัน-เวลาที่ลบ</th>
+                    <th class="px-4 py-3 whitespace-nowrap">ชีตต้นทาง</th>
+                    <th class="px-4 py-3">สรุปรายการ</th>
+                    <th class="px-4 py-3 whitespace-nowrap">ผู้ลบ</th>
+                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="trashTableBody" class="divide-y divide-slate-200 bg-white/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v17</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v18</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -843,6 +926,8 @@
       users: [],
       pendingUsersCount: 0,
       logs: [],
+      trashItems: [],
+      trashCount: 0,
       triggerStatus: { autoBackup: false },
       activeView: 'dashboard',
       activeSheetName: null,
@@ -1290,6 +1375,7 @@
       STATE.users = data.users || [];
       STATE.pendingUsersCount = data.pendingUsersCount || 0;
       STATE.logs = data.logs || [];
+      STATE.trashCount = data.trashCount || 0;
       STATE.triggerStatus = data.triggerStatus || { autoBackup: false };
 
       applyBrandingToUI(STATE.settings);
@@ -1315,6 +1401,7 @@
       } else {
         pendingBadge.classList.add('hidden');
       }
+      updateTrashBadge();
 
       renderDynamicSidebarMenus();
       renderDashboard();
@@ -1414,7 +1501,8 @@
       const titles = {
         users: 'จัดการบัญชีผู้ใช้งาน & อนุมัติสมาชิก',
         settings: 'ตั้งค่าระบบ API ล็อกปี และสำรองข้อมูล',
-        logs: 'ประวัติการใช้งานระบบ (Audit Logs)'
+        logs: 'ประวัติการใช้งานระบบ (Audit Logs)',
+        trash: 'ถังขยะและกู้คืนข้อมูล (Recycle Bin)'
       };
       document.getElementById('pageTitle').textContent = titles[tab] || tab;
       showOnlyView('view-' + tab);
@@ -1423,6 +1511,8 @@
         populateSettingsForm();
         renderYearLockGrid();
         loadBackupList();
+      } else if (tab === 'trash') {
+        loadTrashView();
       }
     }
 
@@ -1525,6 +1615,7 @@
       STATE.activeSheetName = sheetName;
       STATE.sheetPage = 1;
       document.getElementById('sheetSearchInput').value = '';
+      resetSheetFilters(true);
       STATE.sheetSortCol = null;
       STATE.sheetSortDir = 'desc';
       document.getElementById('pageTitle').textContent = sheetName.trim();
@@ -1536,6 +1627,7 @@
         STATE.activeSchema = cached.schema;
         STATE.activeRows = cached.rows.slice();
         renderActiveSheetHeader();
+        populateSheetFilterOptions();
         applySheetFilter(false);
         // Background refresh if cache is older than 10 seconds (stale-while-revalidate)
         if (Date.now() - cached.fetchedAt > 10000) {
@@ -1589,6 +1681,7 @@
           STATE.activeSchema = res.schema;
           STATE.activeRows = res.rows || [];
           renderActiveSheetHeader();
+          populateSheetFilterOptions();
           applySheetFilter(false);
         }
         if (!silent) Swal.close();
@@ -1621,6 +1714,7 @@
 
       const nextBadge = document.getElementById('activeSheetNextNumBadge');
       const bulkBtn = document.getElementById('btnBulkReserveSheet');
+      const healthBtn = document.getElementById('btnCheckNumHealth');
       if (s.nextNumber) {
         nextBadge.textContent = 'เลขถัดไป: ' + s.nextNumber + ' (ล่าสุด: ' + s.lastNumber + ')';
         nextBadge.classList.remove('hidden');
@@ -1630,6 +1724,15 @@
         nextBadge.classList.add('hidden');
         bulkBtn.classList.add('hidden');
         bulkBtn.classList.remove('flex');
+      }
+      if (healthBtn) {
+        if (s.autoNumColIdx >= 0) {
+          healthBtn.classList.remove('hidden');
+          healthBtn.classList.add('flex');
+        } else {
+          healthBtn.classList.add('hidden');
+          healthBtn.classList.remove('flex');
+        }
       }
     }
 
@@ -1683,18 +1786,148 @@
       applySheetFilter(false);
     }
 
-    function applySheetFilter(resetPage) {
-      if (resetPage) STATE.sheetPage = 1;
-      const q = (document.getElementById('sheetSearchInput').value || '').trim().toLowerCase();
-      if (!q) {
-        STATE.filteredRows = STATE.activeRows.slice();
-      } else {
-        STATE.filteredRows = STATE.activeRows.filter(function (row) {
-          return row.values.join(' ').toLowerCase().indexOf(q) !== -1;
+    function getExtraFilterColIndex(s) {
+      if (!s || !Array.isArray(s.columns)) return -1;
+      let idx = s.columns.findIndex(function (c) { return c.type === 'select'; });
+      if (idx === -1) idx = s.columns.findIndex(function (c) { return c.type === 'urgency'; });
+      if (idx === -1) idx = s.columns.findIndex(function (c) { return c.type === 'auto_recorder'; });
+      return idx;
+    }
+
+    function populateSheetFilterOptions() {
+      const s = STATE.activeSchema;
+      if (!s) return;
+
+      // 1. Year filter options
+      const yearSel = document.getElementById('filterSheetYear');
+      if (yearSel) {
+        const curYear = yearSel.value;
+        const yearsSet = {};
+        STATE.activeRows.forEach(function (row) {
+          let y = '';
+          if (s.autoNumColIdx >= 0 && row.values[s.autoNumColIdx]) {
+            const m = String(row.values[s.autoNumColIdx]).match(/\/(\d{4})\s*$/);
+            if (m) y = m[1];
+          }
+          if (!y) {
+            for (let i = 0; i < s.columns.length; i++) {
+              if (s.columns[i].type === 'date' && row.values[i]) {
+                const dm = String(row.values[i]).match(/^(\d{4})-/);
+                if (dm) {
+                  const n = parseInt(dm[1], 10);
+                  y = String(n > 2400 ? n : n + 543);
+                  break;
+                }
+              }
+            }
+          }
+          if (y) yearsSet[y] = true;
         });
+        const years = Object.keys(yearsSet).sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); });
+        yearSel.innerHTML = '<option value="">ทุกปี พ.ศ.</option>' +
+          years.map(function (y) {
+            return '<option value="' + y + '" ' + (curYear === y ? 'selected' : '') + '>พ.ศ. ' + y + '</option>';
+          }).join('');
       }
 
+      // 2. File status filter visibility
+      const fileSel = document.getElementById('filterFileStatus');
+      if (fileSel) {
+        const hasFileCol = Array.isArray(s.fileColIndices) && s.fileColIndices.length > 0;
+        fileSel.classList.toggle('hidden', !hasFileCol);
+        if (!hasFileCol) fileSel.value = '';
+      }
+
+      // 3. Extra column filter (select / urgency / recorder)
+      const extraSel = document.getElementById('filterExtraCol');
+      if (extraSel) {
+        const extraIdx = getExtraFilterColIndex(s);
+        if (extraIdx === -1) {
+          extraSel.classList.add('hidden');
+          extraSel.value = '';
+        } else {
+          const curVal = extraSel.value;
+          const colLabel = s.columns[extraIdx].label;
+          const valsSet = {};
+          STATE.activeRows.forEach(function (row) {
+            const v = String(row.values[extraIdx] || '').trim();
+            if (v) valsSet[v] = true;
+          });
+          const vals = Object.keys(valsSet).sort(function (a, b) { return a.localeCompare(b, 'th'); });
+          extraSel.innerHTML = '<option value="">' + escapeHtml(colLabel) + ': ทั้งหมด</option>' +
+            vals.map(function (v) {
+              return '<option value="' + escapeHtml(v) + '" ' + (curVal === v ? 'selected' : '') + '>' + escapeHtml(v) + '</option>';
+            }).join('');
+          extraSel.classList.remove('hidden');
+        }
+      }
+    }
+
+    function resetSheetFilters(skipRender) {
+      const ids = ['filterSheetYear', 'filterDateFrom', 'filterDateTo', 'filterFileStatus', 'filterExtraCol'];
+      ids.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (!skipRender) {
+        document.getElementById('sheetSearchInput').value = '';
+        applySheetFilter(true);
+      }
+    }
+
+    function applySheetFilter(resetPage) {
+      if (resetPage) STATE.sheetPage = 1;
       const s = STATE.activeSchema;
+      const q = (document.getElementById('sheetSearchInput').value || '').trim().toLowerCase();
+      const filterYear = (document.getElementById('filterSheetYear') || {}).value || '';
+      const dateFrom = (document.getElementById('filterDateFrom') || {}).value || '';
+      const dateTo = (document.getElementById('filterDateTo') || {}).value || '';
+      const fileStatus = (document.getElementById('filterFileStatus') || {}).value || '';
+      const extraVal = (document.getElementById('filterExtraCol') || {}).value || '';
+      const extraIdx = s ? getExtraFilterColIndex(s) : -1;
+      const firstDateIdx = s ? s.columns.findIndex(function (c) { return c.type === 'date'; }) : -1;
+
+      STATE.filteredRows = STATE.activeRows.filter(function (row) {
+        if (q && row.values.join(' ').toLowerCase().indexOf(q) === -1) return false;
+
+        if (filterYear && s) {
+          let rowYear = '';
+          if (s.autoNumColIdx >= 0 && row.values[s.autoNumColIdx]) {
+            const m = String(row.values[s.autoNumColIdx]).match(/\/(\d{4})\s*$/);
+            if (m) rowYear = m[1];
+          }
+          if (!rowYear && firstDateIdx >= 0 && row.values[firstDateIdx]) {
+            const dm = String(row.values[firstDateIdx]).match(/^(\d{4})-/);
+            if (dm) {
+              const n = parseInt(dm[1], 10);
+              rowYear = String(n > 2400 ? n : n + 543);
+            }
+          }
+          if (rowYear !== filterYear) return false;
+        }
+
+        if ((dateFrom || dateTo) && firstDateIdx >= 0) {
+          const dVal = String(row.values[firstDateIdx] || '').substring(0, 10);
+          if (!dVal) return false;
+          if (dateFrom && dVal < dateFrom) return false;
+          if (dateTo && dVal > dateTo) return false;
+        }
+
+        if (fileStatus && s && Array.isArray(s.fileColIndices) && s.fileColIndices.length > 0) {
+          const hasFile = s.fileColIndices.some(function (fi) {
+            return String(row.values[fi] || '').trim() !== '';
+          });
+          if (fileStatus === 'with' && !hasFile) return false;
+          if (fileStatus === 'without' && hasFile) return false;
+        }
+
+        if (extraVal && extraIdx >= 0) {
+          if (String(row.values[extraIdx] || '').trim() !== extraVal) return false;
+        }
+
+        return true;
+      });
+
       if (s && s.colCount > 0) {
         if (STATE.sheetSortCol === null || STATE.sheetSortCol < 0 || STATE.sheetSortCol >= s.colCount) {
           STATE.sheetSortCol = s.autoNumColIdx >= 0 ? s.autoNumColIdx : 0;
@@ -1841,7 +2074,7 @@
       return '';
     }
 
-    async function openRecordFormModal(editRowIndex) {
+    async function openRecordFormModal(editRowIndex, prefillNumber) {
       const s = STATE.activeSchema;
       if (!s) return;
       const isEdit = !!editRowIndex;
@@ -1850,6 +2083,7 @@
         : null;
       const curVals = existingRow ? existingRow.values : [];
       const todayIso = STATE.today || new Date().toISOString().slice(0, 10);
+      const effectiveNextNum = (!isEdit && prefillNumber) ? String(prefillNumber) : (s.nextNumber || '');
       const casePrefix = getAutoCasePrefix(s.displayName);
       const caseNumColIdx = casePrefix
         ? s.columns.findIndex(function (col) { return /หมายเลขคดี/.test(col.label); })
@@ -1859,8 +2093,8 @@
       const fieldsHtml = s.columns.map(function (c, i) {
         let val = isEdit ? (curVals[i] || '') : '';
         if (!isEdit) {
-          if (c.type === 'auto_number' && i === s.autoNumColIdx) val = s.nextNumber || '';
-          else if (i === caseNumColIdx) val = casePrefix + (s.nextNumber || '');
+          if (c.type === 'auto_number' && i === s.autoNumColIdx) val = effectiveNextNum;
+          else if (i === caseNumColIdx) val = casePrefix + effectiveNextNum;
           else if (c.type === 'date') val = todayIso;
           else if (c.type === 'case_type') val = c.defaultVal || '';
           else if (c.type === 'auto_recorder' && !firstRecorderFilled) {
@@ -2183,20 +2417,313 @@
       });
     }
 
-    async function handleDeleteRow(rowIndex) {
+    /* ---------------- Feature #1: Global Search Across All Sheets ---------------- */
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+        if (!STATE.token || document.getElementById('appView').classList.contains('hidden')) return;
+        if (Swal.isVisible()) return;
+        e.preventDefault();
+        openGlobalSearchModal();
+      }
+    });
+
+    async function openGlobalSearchModal(prefill) {
+      Swal.fire({
+        title: 'ค้นหาข้ามทุกทะเบียน',
+        width: 780,
+        html:
+          '<div class="text-left space-y-3">' +
+            '<div class="flex gap-2">' +
+              '<input id="globalSearchInput" type="text" value="' + escapeHtml(prefill || '') + '" placeholder="พิมพ์เลขคำสั่ง, หมายเลขคดี, โจทก์, จำเลย, ชื่อเรื่อง..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500">' +
+              '<button id="globalSearchBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"><i class="fa-solid fa-magnifying-glass mr-1"></i>ค้นหา</button>' +
+            '</div>' +
+            '<div id="globalSearchResults" class="max-h-[55vh] overflow-y-auto space-y-2 text-xs text-slate-500">' +
+              '<div class="text-center py-8"><i class="fa-solid fa-globe text-2xl text-slate-300 mb-2 block"></i>ค้นหาพร้อมกันจากทุกชีตที่ท่านมีสิทธิ์เข้าถึง (กด Ctrl+K ได้ทุกเวลา)</div>' +
+            '</div>' +
+          '</div>',
+        showConfirmButton: false,
+        showCloseButton: true,
+        didOpen: function () {
+          const inp = document.getElementById('globalSearchInput');
+          const btn = document.getElementById('globalSearchBtn');
+          const runSearch = async function () {
+            const q = (inp.value || '').trim();
+            const box = document.getElementById('globalSearchResults');
+            if (!q) {
+              box.innerHTML = '<div class="text-center py-6 text-amber-700">กรุณากรอกคำที่ต้องการค้นหา</div>';
+              return;
+            }
+            box.innerHTML = '<div class="text-center py-8 text-blue-800"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังค้นหาข้ามทุกทะเบียน...</div>';
+            try {
+              const res = await callServer('searchAllSheets', STATE.token, q);
+              if (!res || !res.success) throw new Error(res ? res.message : 'ค้นหาไม่สำเร็จ');
+              if (!res.results || res.results.length === 0) {
+                box.innerHTML = '<div class="text-center py-8 text-slate-400">ไม่พบรายการที่ตรงกับ "<strong>' + escapeHtml(q) + '</strong>" (ค้นหาแล้ว ' + res.searchedSheets + ' ชีต)</div>';
+                return;
+              }
+              box.innerHTML =
+                '<div class="text-[11px] text-slate-500 px-1">พบ <strong>' + res.totalMatched + '</strong> รายการ จาก ' + res.searchedSheets + ' ชีต' + (res.truncated ? ' (แสดง 80 รายการแรก)' : '') + '</div>' +
+                res.results.map(function (item) {
+                  const safeSheet = escapeHtml(item.sheetName).replace(/'/g, '&#39;');
+                  const safeFilter = escapeHtml(item.primaryNumber || q).replace(/'/g, '&#39;');
+                  return (
+                    '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50/60 transition flex flex-wrap items-start justify-between gap-2">' +
+                      '<div class="min-w-0 flex-1 space-y-1">' +
+                        '<div class="flex flex-wrap items-center gap-1.5">' +
+                          '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:' + escapeHtml(item.color) + '">' + escapeHtml(item.displayName) + '</span>' +
+                          (item.primaryNumber ? '<span class="font-bold text-blue-900">' + escapeHtml(item.primaryNumber) + '</span>' : '') +
+                          '<span class="text-[10px] text-slate-400">แถว ' + item.rowIndex + '</span>' +
+                        '</div>' +
+                        '<div class="text-xs text-slate-700 leading-snug">' +
+                          item.snippetPairs.map(function (p) {
+                            return '<span class="mr-2"><span class="text-slate-400">' + escapeHtml(p.label) + ':</span> ' + escapeHtml(p.value) + '</span>';
+                          }).join('') +
+                        '</div>' +
+                      '</div>' +
+                      '<button type="button" onclick="jumpToSearchResult(\'' + safeSheet + '\', \'' + safeFilter + '\')" class="px-2.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-[11px] font-semibold shrink-0 cursor-pointer">เปิดในทะเบียน</button>' +
+                    '</div>'
+                  );
+                }).join('');
+            } catch (err) {
+              box.innerHTML = '<div class="text-center py-6 text-rose-600">' + escapeHtml(err.message) + '</div>';
+            }
+          };
+          btn.addEventListener('click', runSearch);
+          inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') runSearch(); });
+          inp.focus();
+          if (prefill) runSearch();
+        }
+      });
+    }
+
+    async function jumpToSearchResult(sheetName, filterText) {
+      Swal.close();
+      await openSheetMenu(sheetName);
+      const inp = document.getElementById('sheetSearchInput');
+      if (inp && filterText) {
+        inp.value = filterText;
+        applySheetFilter(true);
+      }
+    }
+
+    /* ---------------- Feature #4: Duplicate & Gap Checker ---------------- */
+    function openNumberHealthCheckModal() {
       const s = STATE.activeSchema;
-      if (!s) return;
-      const confirm = await Swal.fire({
+      if (!s || s.autoNumColIdx < 0) return;
+
+      const colIdx = s.autoNumColIdx;
+      const colLabel = s.columns[colIdx].label;
+      const useYear = s.useYearSuffix;
+      const byGroup = {}; // key = year or 'ALL'
+
+      STATE.activeRows.forEach(function (row) {
+        const val = String(row.values[colIdx] || '').trim();
+        if (!val) return;
+        let grp = 'ทั้งหมด';
+        let seq = null;
+        if (useYear) {
+          const m = val.match(/(\d+)\s*\/\s*(\d{4})\s*$/);
+          if (m) {
+            seq = parseInt(m[1], 10);
+            grp = m[2];
+          }
+        } else {
+          const m = val.match(/^(\d+)$/);
+          if (m) seq = parseInt(m[1], 10);
+        }
+        if (seq === null || isNaN(seq) || seq <= 0) return;
+        if (!byGroup[grp]) byGroup[grp] = {};
+        if (!byGroup[grp][seq]) byGroup[grp][seq] = [];
+        byGroup[grp][seq].push({ rowIndex: row.rowIndex, label: val });
+      });
+
+      const groups = Object.keys(byGroup).sort(function (a, b) { return b.localeCompare(a); });
+      if (groups.length === 0) {
+        Swal.fire({ icon: 'info', title: 'ยังไม่มีเลขรันให้ตรวจสอบ', text: 'ไม่พบเลขที่ตรงรูปแบบในคอลัมน์ ' + colLabel, confirmButtonColor: '#1e3a8a' });
+        return;
+      }
+
+      let html = '';
+      let totalDup = 0;
+      let totalGap = 0;
+
+      groups.forEach(function (grp) {
+        const map = byGroup[grp];
+        const seqs = Object.keys(map).map(function (k) { return parseInt(k, 10); }).sort(function (a, b) { return a - b; });
+        const maxSeq = seqs[seqs.length - 1];
+        const dups = seqs.filter(function (n) { return map[n].length > 1; });
+        const gaps = [];
+        for (let n = 1; n <= maxSeq; n++) {
+          if (!map[n]) gaps.push(n);
+        }
+        totalDup += dups.length;
+        totalGap += gaps.length;
+
+        html += '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">';
+        html += '<div class="font-bold text-slate-800 text-sm">' + (useYear ? 'ปี พ.ศ. ' + escapeHtml(grp) : escapeHtml(grp)) + ' <span class="text-xs font-normal text-slate-500">(สูงสุด: ' + maxSeq + ', พบทั้งหมด ' + seqs.length + ' เลขไม่ซ้ำ)</span></div>';
+
+        if (dups.length === 0) {
+          html += '<div class="text-xs text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>ไม่พบเลขซ้ำ</div>';
+        } else {
+          html += '<div class="space-y-1"><div class="text-xs font-semibold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>พบเลขซ้ำ (' + dups.length + ' เลข):</div>';
+          dups.forEach(function (n) {
+            const numLabel = useYear ? n + '/' + grp : String(n);
+            const rowsTxt = map[n].map(function (x) { return 'แถว ' + x.rowIndex; }).join(', ');
+            html += '<div class="flex items-center justify-between bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 text-xs">' +
+              '<span><strong>' + escapeHtml(numLabel) + '</strong> (' + escapeHtml(rowsTxt) + ')</span>' +
+              '<button type="button" onclick="filterByNumberFromHealth(\'' + escapeHtml(numLabel).replace(/'/g, '&#39;') + '\')" class="text-rose-700 font-semibold underline cursor-pointer">ดูรายการ</button></div>';
+          });
+          html += '</div>';
+        }
+
+        if (gaps.length === 0) {
+          html += '<div class="text-xs text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>ไม่พบเลขที่ข้ามหาย</div>';
+        } else {
+          const shownGaps = gaps.slice(0, 40);
+          html += '<div class="space-y-1"><div class="text-xs font-semibold text-amber-800"><i class="fa-solid fa-circle-exclamation mr-1"></i>พบเลขที่ข้ามหาย (' + gaps.length + ' เลข)' + (gaps.length > 40 ? ' แสดง 40 เลขแรก' : '') + ':</div><div class="flex flex-wrap gap-1.5">';
+          shownGaps.forEach(function (n) {
+            const numLabel = useYear ? n + '/' + grp : String(n);
+            html += '<button type="button" onclick="Swal.close(); openRecordFormModal(null, \'' + escapeHtml(numLabel).replace(/'/g, '&#39;') + '\')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold cursor-pointer" title="คลิกเพื่อออกเลขแทรก">' +
+              '<i class="fa-solid fa-plus mr-1 text-[10px]"></i>' + escapeHtml(numLabel) + '</button>';
+          });
+          html += '</div><div class="text-[11px] text-slate-500">คลิกที่เลขที่หายเพื่อเปิดหน้าต่างออกเลขแทรกได้ทันที</div></div>';
+        }
+        html += '</div>';
+      });
+
+      Swal.fire({
+        title: 'ตรวจสอบเลขซ้ำ / เลขที่ข้ามหาย',
+        width: 680,
+        html:
+          '<div class="text-left space-y-3 max-h-[60vh] overflow-y-auto pr-1">' +
+            '<div class="text-xs text-slate-600">ทะเบียน: <strong>' + escapeHtml(s.displayName) + '</strong> • คอลัมน์: <strong>' + escapeHtml(colLabel) + '</strong></div>' +
+            html +
+          '</div>',
+        icon: (totalDup === 0 && totalGap === 0) ? 'success' : 'warning',
+        confirmButtonText: 'ปิด',
+        confirmButtonColor: '#1e3a8a'
+      });
+    }
+
+    function filterByNumberFromHealth(numLabel) {
+      Swal.close();
+      const inp = document.getElementById('sheetSearchInput');
+      if (inp) {
+        inp.value = numLabel;
+        applySheetFilter(true);
+      }
+    }
+
+    /* ---------------- Feature #5: Recycle Bin (Trash) View ---------------- */
+    function updateTrashBadge() {
+      const badge = document.getElementById('trashCountBadge');
+      if (!badge) return;
+      const isAdmin = STATE.user && STATE.user.Role === 'admin';
+      if (isAdmin && STATE.trashCount > 0) {
+        badge.textContent = STATE.trashCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    async function loadTrashView() {
+      const tbody = document.getElementById('trashTableBody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดถังขยะ...</td></tr>';
+      }
+      try {
+        const res = await callServer('getTrashItems', STATE.token);
+        if (!res || !res.success) throw new Error(res ? res.message : 'โหลดถังขยะไม่สำเร็จ');
+        STATE.trashItems = res.items || [];
+        STATE.trashCount = res.trashCount || STATE.trashItems.length;
+        updateTrashBadge();
+        renderTrashTable();
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-rose-600">' + escapeHtml(err.message) + '</td></tr>';
+        }
+      }
+    }
+
+    function renderTrashTable() {
+      const tbody = document.getElementById('trashTableBody');
+      if (!tbody) return;
+      if (!STATE.trashItems || STATE.trashItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400"><i class="fa-solid fa-trash-can text-2xl mb-2 block"></i>ถังขยะว่างเปล่า</td></tr>';
+        return;
+      }
+      tbody.innerHTML = STATE.trashItems.map(function (it) {
+        const safeId = escapeHtml(it.TrashID).replace(/'/g, '&#39;');
+        return (
+          '<tr class="hover:bg-rose-50/40">' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedAt || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap font-semibold text-blue-900">' + escapeHtml(String(it.OriginalSheet || '').trim()) + '</td>' +
+            '<td class="px-4 py-2.5 text-slate-700 break-words max-w-md">' + escapeHtml(it.Summary || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedBy || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-center space-x-1">' +
+              '<button onclick="handleRestoreTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i>กู้คืน</button>' +
+              '<button onclick="handlePurgeTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>ลบถาวร</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    async function handleRestoreTrash(trashId) {
+      showLoadingModal('กำลังกู้คืนรายการ...', '');
+      try {
+        const res = await callServer('restoreTrashItem', STATE.token, trashId);
+        if (!res || !res.success) throw new Error(res ? res.message : 'กู้คืนไม่สำเร็จ');
+        STATE.trashCount = res.trashCount || 0;
+        STATE.sheetCache = {};
+        updateTrashBadge();
+        await loadTrashView();
+        Toast.fire({ icon: 'success', title: res.message });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+      }
+    }
+
+    async function handlePurgeTrash(trashId) {
+      const isAll = trashId === '__ALL__';
+      const c = await Swal.fire({
         icon: 'warning',
-        title: 'ลบข้อมูลแถวที่ ' + rowIndex + '?',
-        text: 'ต้องการลบรายการนี้ออกจากชีต "' + s.displayName + '" ถาวรใช่หรือไม่?',
+        title: isAll ? 'ล้างถังขยะทั้งหมด?' : 'ลบรายการนี้ถาวร?',
+        text: isAll ? 'ข้อมูลทั้งหมดในถังขยะจะถูกลบถาวรและไม่สามารถกู้คืนได้' : 'รายการนี้จะถูกลบถาวรและไม่สามารถกู้คืนได้',
         showCancelButton: true,
         confirmButtonText: 'ลบถาวร',
         cancelButtonText: 'ยกเลิก',
         confirmButtonColor: '#e11d48'
       });
+      if (!c.isConfirmed) return;
+      showLoadingModal('กำลังลบถาวร...', '');
+      try {
+        const res = await callServer('permanentlyDeleteTrashItem', STATE.token, trashId);
+        if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
+        STATE.trashCount = res.trashCount || 0;
+        updateTrashBadge();
+        await loadTrashView();
+        Toast.fire({ icon: 'success', title: res.message });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+      }
+    }
+
+    async function handleDeleteRow(rowIndex) {
+      const s = STATE.activeSchema;
+      if (!s) return;
+      const confirm = await Swal.fire({
+        icon: 'warning',
+        title: 'ย้ายแถวที่ ' + rowIndex + ' ไปถังขยะ?',
+        text: 'รายการนี้จะถูกย้ายไปยังถังขยะ (Admin สามารถกู้คืนกลับเข้าชีต "' + s.displayName + '" ได้ภายหลัง)',
+        showCancelButton: true,
+        confirmButtonText: 'ย้ายไปถังขยะ',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#e11d48'
+      });
       if (!confirm.isConfirmed) return;
-      showLoadingModal('กำลังลบรายการ...', '');
+      showLoadingModal('กำลังย้ายไปถังขยะ...', '');
       try {
         const res = await callServer('deleteSheetRecord', STATE.token, s.sheetName, rowIndex);
         if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
@@ -2210,12 +2737,17 @@
         if (!s.adminOnly && STATE.totalRecords > 0) STATE.totalRecords -= 1;
         if (res.nextNumber !== undefined) STATE.activeSchema.nextNumber = res.nextNumber;
         if (res.lastNumber !== undefined) STATE.activeSchema.lastNumber = res.lastNumber;
+        if (res.trashCount !== undefined) {
+          STATE.trashCount = res.trashCount;
+          updateTrashBadge();
+        }
         if (s.adminOnly) {
           STATE.sheetCache = {};
         }
         syncActiveSheetIntoCacheAndMenu();
         renderDynamicSidebarMenus();
         renderActiveSheetHeader();
+        populateSheetFilterOptions();
         applySheetFilter(false);
         Toast.fire({ icon: 'success', title: res.message });
       } catch (err) {
