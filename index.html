@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="initial-verify" content="" />
+  <meta name="initial-verify-sheet" content="" />
+  <meta name="initial-download" content="" />
   <meta name="theme-color" content="#1e3a8a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -175,6 +177,20 @@
     .nav-item:not(.active):hover {
       background: rgba(255, 255, 255, 0.08);
       color: #ffffff;
+    }
+
+    @media (min-width: 1024px) {
+      #sidebar {
+        transition: width 0.22s ease, opacity 0.18s ease, transform 0.2s ease;
+      }
+      html.sidebar-collapsed #sidebar {
+        width: 0 !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        border-right-width: 0 !important;
+        opacity: 0;
+        pointer-events: none;
+      }
     }
 
     #dynamicTableHead th {
@@ -368,6 +384,9 @@
             <div id="sidebarAgencySub" class="text-[11px] text-amber-300/90 mt-0.5 truncate">งานสารบรรณอิเล็กทรอนิกส์</div>
           </div>
         </div>
+        <button id="sidebarCollapseBtn" type="button" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0" title="ยุบแถบเมนูด้านซ้าย">
+          <i class="fa-solid fa-angles-left text-sm"></i>
+        </button>
         <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
@@ -478,6 +497,10 @@
         <div class="flex items-center gap-3 min-w-0">
           <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
             <i class="fa-solid fa-bars"></i>
+          </button>
+          <button id="desktopSidebarToggleBtn" type="button" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0" title="ยุบ/ขยายแถบเมนูด้านซ้าย">
+            <i id="desktopSidebarToggleIcon" class="fa-solid fa-angles-left"></i>
+            <span id="desktopSidebarToggleLabel" class="hidden">เมนู</span>
           </button>
           <div class="min-w-0">
             <h2 id="pageTitle" class="text-sm sm:text-lg font-bold text-slate-900 truncate">ภาพรวมทุกทะเบียน</h2>
@@ -842,6 +865,43 @@
 
           <div class="glass-card rounded-2xl p-6 space-y-4">
             <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">
+                  <i class="fa-solid fa-hard-drive text-emerald-600 mr-2"></i>ตั้งค่าพื้นที่เก็บไฟล์เอกสาร &amp; ที่เก็บสำรอง (Overflow Storage)
+                </h3>
+                <p class="text-xs text-slate-500">โฟลเดอร์ Google Drive หลัก: <code>1eHf0fkyx2U6HTuxLtn4_guQYmQ6jpo29</code> — ไฟล์ที่เกินขนาดหลักหรืออัปโหลดหลักไม่สำเร็จจะย้ายไปที่เก็บสำรองอัตโนมัติ</p>
+              </div>
+              <button type="button" onclick="handleSaveSettings()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i>บันทึกการตั้งค่าพื้นที่เก็บไฟล์
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ขีดจำกัดไฟล์ Drive หลัก (MB)</label>
+                <input type="number" id="setPrimaryUploadLimitMb" min="1" max="100" value="25" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-600" />
+                <div class="text-[11px] text-slate-400 mt-1">ไฟล์ไม่เกินค่านี้จะเก็บที่โฟลเดอร์หลัก (ค่าเริ่มต้น 25 MB)</div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดไฟล์สูงสุดรวมที่เก็บสำรอง (MB)</label>
+                <input type="number" id="setMaxOverflowUploadMb" min="25" max="100" value="100" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-600" />
+                <div class="text-[11px] text-slate-400 mt-1">รองรับแบ่งส่งไฟล์ใหญ่ได้สูงสุด 100 MB</div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Google Drive Folder ID สำรอง (สำหรับไฟล์เกินเกณฑ์ / Drive หลักขัดข้อง)</label>
+                <input type="text" id="setFallbackDriveFolderId" placeholder="วาง Folder ID หรือลิงก์ https://drive.google.com/drive/folders/..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-600" />
+                <div class="text-[11px] text-slate-400 mt-1">หากเว้นว่าง ระบบจะสร้างโฟลเดอร์ย่อย <code>ไฟล์ขนาดใหญ่_เกิน25MB</code> ให้อัตโนมัติ</div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ลิงก์ที่เก็บไฟล์ภายนอกสำรอง (ไม่บังคับ)</label>
+                <input type="url" id="setFallbackExternalUrl" placeholder="https://... (เช่น OneDrive / NAS / Cloud ของหน่วยงาน)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-600" />
+                <div class="text-[11px] text-slate-400 mt-1">แสดงปุ่มเปิดอัปโหลดภายนอกเมื่อไฟล์เกินขนาดสูงสุดหรืออัปโหลดไม่สำเร็จ</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-base font-bold text-slate-900">
                 <i class="fa-solid fa-bell text-amber-500 mr-2"></i>ตั้งค่าการแจ้งเตือน (LINE Messaging API / Telegram / Email)
               </h3>
@@ -1041,7 +1101,7 @@
 
       <!-- Footer -->
       <footer id="appFooter" class="glass-topbar px-6 py-3 text-center text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v23</span></span>
+        <span>ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ (Dynamic Multi-Registry) <span class="text-[11px] text-slate-400">v31</span></span>
         <span>พัฒนาโดย <strong class="text-blue-900">นายวีระยุทธ ประชุมรักษ์</strong></span>
       </footer>
     </div>
@@ -1159,6 +1219,58 @@
       return d + ' ' + months[mo] + ' ' + (y > 2400 ? y : y + 543);
     }
 
+    function formatThaiDateTime(val) {
+      if (!val) return '-';
+      const s = String(val).trim();
+      if (!s) return '-';
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const epochMatch = s.match(/^(?:1899-12-3[01]|1900-01-01)[T\s]+(\d{1,2}:\d{2}(?::\d{2})?)/);
+      if (epochMatch) return epochMatch[1] + ' น.';
+      const timeOnlyMatch = s.match(/^(\d{1,2}:\d{2}(?::\d{2})?)$/);
+      if (timeOnlyMatch) return timeOnlyMatch[1] + ' น.';
+      const isoDtMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s]+(\d{1,2}:\d{2}(?::\d{2})?)/);
+      if (isoDtMatch) {
+        const y = parseInt(isoDtMatch[1], 10);
+        const mo = parseInt(isoDtMatch[2], 10) - 1;
+        const d = parseInt(isoDtMatch[3], 10);
+        const t = isoDtMatch[4];
+        if (y <= 1900) return t + ' น.';
+        if (!months[mo]) return s;
+        const thYear = y > 2400 ? y : y + 543;
+        return d + ' ' + months[mo] + ' ' + thYear + ' ' + t + ' น.';
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return formatThaiDateShort(s);
+      const slashDtMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
+      if (slashDtMatch) {
+        const d = parseInt(slashDtMatch[1], 10);
+        const mo = parseInt(slashDtMatch[2], 10) - 1;
+        const y = parseInt(slashDtMatch[3], 10);
+        if (months[mo] && d >= 1 && d <= 31) {
+          return d + ' ' + months[mo] + ' ' + (y > 2400 ? y : y + 543) + (slashDtMatch[4] ? ' ' + slashDtMatch[4] + ' น.' : '');
+        }
+      }
+      return s;
+    }
+
+    function formatThaiIfIso(val) {
+      const s = String(val === null || val === undefined ? '' : val).trim();
+      if (!s) return '';
+      if (/^(?:1899-12-3[01]|1900-01-01)[T\s]+\d{1,2}:\d{2}/.test(s) || /^\d{4}-\d{2}-\d{2}[T\s]+\d{1,2}:\d{2}/.test(s)) {
+        return formatThaiDateTime(s);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        return formatThaiDateShort(s);
+      }
+      return s;
+    }
+
+    function formatDisplayValue(val, colType) {
+      if (val === null || val === undefined || val === '') return '';
+      if (colType === 'date') return formatThaiDateShort(val);
+      if (colType === 'auto_timestamp' || colType === 'auto_updated_at') return formatThaiDateTime(val);
+      return formatThaiIfIso(val);
+    }
+
     function togglePasswordVisibility(inputId, btn) {
       const input = document.getElementById(inputId);
       if (!input) return;
@@ -1182,25 +1294,356 @@
       });
     }
 
-    function readFileAsBase64(file, maxMb) {
-      const limit = (maxMb || 12) * 1024 * 1024;
+    const MAX_UPLOAD_FILE_MB = 100;
+    const DIRECT_UPLOAD_THRESHOLD_BYTES = 4 * 1024 * 1024; // <= 4 MB single-shot, > 4 MB chunked resumable
+
+    function getUploadLimits() {
+      const s = STATE.settings || {};
+      const p = parseInt(s.primaryUploadLimitMb, 10);
+      const m = parseInt(s.maxOverflowUploadMb, 10);
+      const primaryLimitMb = (!isNaN(p) && p >= 1 && p <= 100) ? p : 25;
+      const maxTotalMb = (!isNaN(m) && m >= primaryLimitMb && m <= 100) ? m : MAX_UPLOAD_FILE_MB;
+      return {
+        primaryLimitMb: primaryLimitMb,
+        maxTotalMb: maxTotalMb,
+        hasFallbackDriveFolder: !!s.hasFallbackDriveFolder,
+        fallbackExternalUrl: String(s.fallbackExternalUrl || '').trim()
+      };
+    }
+
+    function formatFileSizeMb(bytes) {
+      return (Number(bytes || 0) / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function readBlobAsBase64(blob) {
       return new Promise(function (resolve, reject) {
-        if (file.size > limit) {
-          reject(new Error('ไฟล์ "' + file.name + '" มีขนาดเกิน ' + (maxMb || 12) + ' MB'));
-          return;
-        }
         const reader = new FileReader();
         reader.onload = function () {
           const result = String(reader.result || '');
+          resolve(result.split(',')[1] || '');
+        };
+        reader.onerror = function () { reject(new Error('อ่านข้อมูลไฟล์ไม่สำเร็จ')); };
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function readFileAsBase64(file, maxMb) {
+      const capMb = maxMb || MAX_UPLOAD_FILE_MB;
+      const limit = capMb * 1024 * 1024;
+      return new Promise(function (resolve, reject) {
+        if (file.size > limit) {
+          reject(new Error('ไฟล์ "' + file.name + '" มีขนาดเกิน ' + capMb + ' MB'));
+          return;
+        }
+        readBlobAsBase64(file).then(function (b64) {
           resolve({
             fileName: file.name,
             mimeType: file.type || 'application/octet-stream',
-            base64: result.split(',')[1] || ''
+            base64: b64
           });
-        };
-        reader.onerror = function () { reject(new Error('อ่านไฟล์ไม่สำเร็จ')); };
-        reader.readAsDataURL(file);
+        }).catch(reject);
       });
+    }
+
+    async function uploadLargeFileChunked(sheetName, file, docNumber, onProgress, onMeta) {
+      const mimeType = file.type || 'application/octet-stream';
+      const initRes = await callServer('initChunkedUpload', STATE.token, {
+        sheetName: sheetName,
+        fileName: file.name,
+        mimeType: mimeType,
+        fileSize: file.size,
+        docNumber: docNumber || ''
+      });
+      if (!initRes || !initRes.success || !initRes.uploadId) {
+        throw new Error(initRes && initRes.message ? initRes.message : 'ไม่สามารถเริ่มอัปโหลดไฟล์ขนาดใหญ่ได้');
+      }
+      if (typeof onMeta === 'function') {
+        onMeta(initRes);
+      }
+
+      const chunkSize = initRes.chunkSize || (2 * 1024 * 1024);
+      let offset = 0;
+      let lastRes = null;
+
+      while (offset < file.size) {
+        const end = Math.min(offset + chunkSize, file.size);
+        const slice = file.slice(offset, end);
+        const chunkBase64 = await readBlobAsBase64(slice);
+
+        let chunkRes = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            chunkRes = await callServer('uploadFileChunk', STATE.token, initRes.uploadId, offset, file.size, chunkBase64);
+            if (chunkRes && chunkRes.success) {
+              lastErr = null;
+              break;
+            }
+            lastErr = new Error(chunkRes && chunkRes.message ? chunkRes.message : 'อัปโหลดช่วงข้อมูลไฟล์ไม่สำเร็จ');
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (lastErr) throw lastErr;
+
+        lastRes = chunkRes;
+        if (typeof onProgress === 'function') {
+          onProgress(end, file.size);
+        }
+        if (chunkRes && chunkRes.done) {
+          return chunkRes;
+        }
+        offset = end;
+      }
+
+      if (lastRes && lastRes.done) return lastRes;
+      throw new Error('อัปโหลดไฟล์ไม่สมบูรณ์ กรุณาลองใหม่');
+    }
+
+    const SPLIT_FILE_THRESHOLD_BYTES = 10 * 1024 * 1024; // > 10 MB auto-split into 4 MiB parts
+
+    function extractSplitDownloadId(url) {
+      const s = String(url || '').trim();
+      const m = s.match(/[?&]download=([a-zA-Z0-9_-]{10,})/);
+      return m && m[1] ? m[1] : '';
+    }
+
+    function base64ToUint8Array(b64) {
+      const bin = atob(String(b64 || ''));
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function uploadSplitFile(sheetName, file, docNumber, onProgress, onMeta) {
+      const mimeType = file.type || 'application/octet-stream';
+      const initRes = await callServer('initSplitUpload', STATE.token, {
+        sheetName: sheetName,
+        fileName: file.name,
+        mimeType: mimeType,
+        fileSize: file.size,
+        docNumber: docNumber || ''
+      });
+      if (!initRes || !initRes.success || !initRes.splitSessionId) {
+        throw new Error(initRes && initRes.message ? initRes.message : 'ไม่สามารถเริ่มแบ่งไฟล์อัปโหลดได้');
+      }
+      if (typeof onMeta === 'function') onMeta(initRes);
+
+      const partSize = initRes.partSize || (4 * 1024 * 1024);
+      const totalParts = initRes.totalParts || Math.ceil(file.size / partSize);
+
+      for (let partIdx = 0; partIdx < totalParts; partIdx++) {
+        const start = partIdx * partSize;
+        const end = Math.min(start + partSize, file.size);
+        const slice = file.slice(start, end);
+        const partBase64 = await readBlobAsBase64(slice);
+
+        let partRes = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            partRes = await callServer('uploadSplitPart', STATE.token, initRes.splitSessionId, partIdx, totalParts, partBase64);
+            if (partRes && partRes.success) {
+              lastErr = null;
+              break;
+            }
+            lastErr = new Error(partRes && partRes.message ? partRes.message : 'อัปโหลดส่วนไฟล์ไม่สำเร็จ');
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (lastErr) throw lastErr;
+
+        if (typeof onProgress === 'function') {
+          onProgress(end, file.size, partIdx + 1, totalParts);
+        }
+      }
+
+      const finRes = await callServer('finalizeSplitUpload', STATE.token, initRes.splitSessionId);
+      if (!finRes || !finRes.success || !finRes.fileUrl) {
+        throw new Error(finRes && finRes.message ? finRes.message : 'รวมรายการส่วนไฟล์ไม่สำเร็จ');
+      }
+      return finRes;
+    }
+
+    async function openSplitFileDownloadModal(manifestId, mode) {
+      const cleanId = String(manifestId || '').trim();
+      if (!cleanId) return;
+      const runMode = mode || 'download';
+
+      Swal.fire({
+        title: 'กำลังเตรียมรวมไฟล์เอกสาร...',
+        html:
+          '<div class="text-left text-xs space-y-2 mt-2">' +
+            '<div id="mergeFileName" class="font-semibold text-slate-700 truncate">กำลังอ่านข้อมูลส่วนไฟล์...</div>' +
+            '<div id="mergeFileMeta" class="text-[11px] text-violet-700 font-semibold"></div>' +
+            '<div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">' +
+              '<div id="mergeProgBar" class="h-full bg-violet-700 transition-all duration-150" style="width:4%"></div>' +
+            '</div>' +
+            '<div id="mergeProgText" class="text-slate-500 text-center">กรุณารอสักครู่...</div>' +
+          '</div>',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false
+      });
+
+      try {
+        const manRes = await callServer('getSplitFileManifest', cleanId, STATE.token || '');
+        if (!manRes || !manRes.success || !manRes.manifest) {
+          throw new Error(manRes && manRes.message ? manRes.message : 'ไม่พบข้อมูลไฟล์แบบแบ่งส่วน');
+        }
+        const manifest = manRes.manifest;
+        const nameEl = document.getElementById('mergeFileName');
+        const metaEl = document.getElementById('mergeFileMeta');
+        const barEl = document.getElementById('mergeProgBar');
+        const txtEl = document.getElementById('mergeProgText');
+        if (nameEl) nameEl.textContent = manifest.fileName + ' (' + formatFileSizeMb(manifest.totalSize) + ')';
+        if (metaEl) metaEl.textContent = 'แบ่งเก็บไว้ ' + manifest.totalParts + ' ส่วน • ระบบกำลังดาวน์โหลดและรวมเป็นไฟล์เดียวให้อัตโนมัติ';
+
+        const chunks = [];
+        let downloadedBytes = 0;
+        for (let i = 0; i < manifest.totalParts; i++) {
+          if (txtEl) txtEl.textContent = 'กำลังดาวน์โหลดส่วนที่ ' + (i + 1) + ' / ' + manifest.totalParts + '...';
+          let partRes = null;
+          let lastErr = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              partRes = await callServer('downloadSplitPart', cleanId, i, STATE.token || '');
+              if (partRes && partRes.success && partRes.base64) {
+                lastErr = null;
+                break;
+              }
+              lastErr = new Error(partRes && partRes.message ? partRes.message : 'ดาวน์โหลดส่วนที่ ' + (i + 1) + ' ไม่สำเร็จ');
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          if (lastErr) throw lastErr;
+
+          const u8 = base64ToUint8Array(partRes.base64);
+          chunks.push(u8);
+          downloadedBytes += u8.length;
+          const pct = Math.min(100, Math.round(((i + 1) / manifest.totalParts) * 100));
+          if (barEl) barEl.style.width = pct + '%';
+          if (txtEl) txtEl.textContent = 'ดาวน์โหลดแล้ว ' + (i + 1) + '/' + manifest.totalParts + ' ส่วน • ' + pct + '% (' + formatFileSizeMb(downloadedBytes) + ' / ' + formatFileSizeMb(manifest.totalSize) + ')';
+        }
+
+        const mergedBlob = new Blob(chunks, { type: manifest.mimeType || 'application/octet-stream' });
+        if (manifest.totalSize > 0 && mergedBlob.size !== manifest.totalSize) {
+          throw new Error('ขนาดไฟล์หลังรวมไม่ตรงกับต้นฉบับ (' + mergedBlob.size + ' / ' + manifest.totalSize + ' bytes)');
+        }
+
+        const blobUrl = URL.createObjectURL(mergedBlob);
+        const triggerDownload = function () {
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = manifest.fileName || 'downloaded_file';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        };
+
+        const isPdf = /pdf/i.test(manifest.mimeType || '') || /\.pdf$/i.test(manifest.fileName || '');
+        const isImg = /^image\//i.test(manifest.mimeType || '') || /\.(png|jpe?g|gif|webp)$/i.test(manifest.fileName || '');
+
+        if (runMode === 'download') {
+          triggerDownload();
+          Swal.fire({
+            icon: 'success',
+            title: 'รวมไฟล์เป็นไฟล์เดียวสำเร็จ!',
+            html:
+              '<div class="text-sm text-slate-700 space-y-2">' +
+                '<div class="font-semibold text-blue-900 break-words">' + escapeHtml(manifest.fileName) + '</div>' +
+                '<div class="text-xs text-slate-500">รวมครบ ' + manifest.totalParts + ' ส่วน → 1 ไฟล์ (' + formatFileSizeMb(mergedBlob.size) + ')</div>' +
+                '<div class="flex flex-wrap justify-center gap-2 pt-2">' +
+                  '<button type="button" id="splitRedownloadBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-download mr-1"></i>ดาวน์โหลดอีกครั้ง</button>' +
+                  ((isPdf || isImg) ? '<button type="button" id="splitOpenPreviewBtn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>เปิดดูตัวอย่าง</button>' : '') +
+                '</div>' +
+              '</div>',
+            confirmButtonText: 'ปิด',
+            confirmButtonColor: '#1e3a8a',
+            didOpen: function () {
+              const dlBtn = document.getElementById('splitRedownloadBtn');
+              if (dlBtn) dlBtn.addEventListener('click', triggerDownload);
+              const pvBtn = document.getElementById('splitOpenPreviewBtn');
+              if (pvBtn) pvBtn.addEventListener('click', function () {
+                Swal.fire({
+                  title: 'ดูตัวอย่าง: ' + escapeHtml(manifest.fileName),
+                  width: 880,
+                  html:
+                    '<div class="flex justify-end mb-2"><button type="button" id="splitPvDlBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-download mr-1"></i>ดาวน์โหลดไฟล์รวม</button></div>' +
+                    (isPdf
+                      ? '<iframe src="' + blobUrl + '" class="w-full h-[65vh] border border-slate-200 rounded-xl bg-slate-50"></iframe>'
+                      : '<img src="' + blobUrl + '" class="max-h-[65vh] mx-auto rounded-xl border border-slate-200 object-contain" />'),
+                  confirmButtonText: 'ปิด',
+                  confirmButtonColor: '#1e3a8a',
+                  didOpen: function () {
+                    const b = document.getElementById('splitPvDlBtn');
+                    if (b) b.addEventListener('click', triggerDownload);
+                  },
+                  didDestroy: function () {
+                    setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+                  }
+                });
+              });
+            },
+            didDestroy: function () {
+              setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+            }
+          });
+          return;
+        }
+
+        if (isPdf || isImg) {
+          Swal.fire({
+            title: 'ดูตัวอย่าง: ' + escapeHtml(manifest.fileName),
+            width: 880,
+            html:
+              '<div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">' +
+                '<span class="text-violet-700 font-semibold"><i class="fa-solid fa-layer-group mr-1"></i>รวมครบ ' + manifest.totalParts + ' ส่วน (' + formatFileSizeMb(mergedBlob.size) + ')</span>' +
+                '<button type="button" id="splitPvDlBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-download mr-1"></i>ดาวน์โหลดไฟล์รวม</button>' +
+              '</div>' +
+              (isPdf
+                ? '<iframe src="' + blobUrl + '" class="w-full h-[65vh] border border-slate-200 rounded-xl bg-slate-50"></iframe>'
+                : '<img src="' + blobUrl + '" class="max-h-[65vh] mx-auto rounded-xl border border-slate-200 object-contain" />'),
+            confirmButtonText: 'ปิด',
+            confirmButtonColor: '#1e3a8a',
+            didOpen: function () {
+              const b = document.getElementById('splitPvDlBtn');
+              if (b) b.addEventListener('click', triggerDownload);
+            },
+            didDestroy: function () {
+              setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+            }
+          });
+        } else {
+          triggerDownload();
+          Swal.fire({
+            icon: 'success',
+            title: 'รวมไฟล์และดาวน์โหลดแล้ว!',
+            html:
+              '<div class="text-sm text-slate-700 space-y-2">' +
+                '<div class="font-semibold text-blue-900 break-words">' + escapeHtml(manifest.fileName) + '</div>' +
+                '<div class="text-xs text-slate-500">รวมครบ ' + manifest.totalParts + ' ส่วน → 1 ไฟล์ (' + formatFileSizeMb(mergedBlob.size) + ')</div>' +
+                '<button type="button" id="splitRedownloadBtn" class="mt-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-download mr-1"></i>ดาวน์โหลดอีกครั้ง</button>' +
+              '</div>',
+            confirmButtonText: 'ปิด',
+            confirmButtonColor: '#1e3a8a',
+            didOpen: function () {
+              const b = document.getElementById('splitRedownloadBtn');
+              if (b) b.addEventListener('click', triggerDownload);
+            },
+            didDestroy: function () {
+              setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+            }
+          });
+        }
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'รวมไฟล์ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+      }
     }
 
     /* ---------------- Dual-Mode RPC Bridge & PWA ---------------- */
@@ -1326,6 +1769,30 @@
     }
 
     /* ---------------- Appearance & Clock ---------------- */
+    const SIDEBAR_COLLAPSED_KEY = 'saraban_sidebar_collapsed_v1';
+
+    function applySidebarCollapsedState(collapsed) {
+      const isCollapsed = !!collapsed;
+      document.documentElement.classList.toggle('sidebar-collapsed', isCollapsed);
+      const icon = document.getElementById('desktopSidebarToggleIcon');
+      const label = document.getElementById('desktopSidebarToggleLabel');
+      const btn = document.getElementById('desktopSidebarToggleBtn');
+      if (icon) icon.className = isCollapsed ? 'fa-solid fa-bars' : 'fa-solid fa-angles-left';
+      if (label) label.classList.toggle('hidden', !isCollapsed);
+      if (btn) {
+        btn.title = isCollapsed ? 'ขยายแถบเมนูด้านซ้าย' : 'ยุบแถบเมนูด้านซ้าย';
+        btn.className = isCollapsed
+          ? 'hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition cursor-pointer shrink-0'
+          : 'hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0';
+      }
+    }
+
+    function toggleDesktopSidebar() {
+      const next = !document.documentElement.classList.contains('sidebar-collapsed');
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
+      applySidebarCollapsedState(next);
+    }
+
     function applySavedAppearance() {
       if (localStorage.getItem(THEME_STORAGE_KEY) === '1') {
         document.documentElement.classList.add('dark-mode');
@@ -1334,6 +1801,7 @@
       }
       const savedPx = parseInt(localStorage.getItem(FONT_STORAGE_KEY) || '', 10);
       applyFontSizePx(isNaN(savedPx) ? FONT_PX_DEFAULT : savedPx);
+      applySidebarCollapsedState(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1');
     }
 
     function toggleDarkMode() {
@@ -1420,13 +1888,29 @@
 
       const metaVerify = document.querySelector('meta[name="initial-verify"]');
       const metaVal = metaVerify ? String(metaVerify.getAttribute('content') || '').trim() : '';
-      const urlVerify = new URLSearchParams(window.location.search).get('verify') || '';
-      const initialVerify = (metaVal && metaVal.indexOf('<?') === -1) ? metaVal : String(urlVerify).trim();
+      const metaVerifySheet = document.querySelector('meta[name="initial-verify-sheet"]');
+      const metaSheetVal = metaVerifySheet ? String(metaVerifySheet.getAttribute('content') || '').trim() : '';
+      const metaDownload = document.querySelector('meta[name="initial-download"]');
+      const metaDownloadVal = metaDownload ? String(metaDownload.getAttribute('content') || '').trim() : '';
+      const sp = new URLSearchParams(window.location.search);
+      const urlVerify = sp.get('verify') || '';
+      const urlVerifySheet = sp.get('sheet') || '';
+      const urlDownload = sp.get('download') || '';
+      const initialDownloadId = (metaDownloadVal && metaDownloadVal.indexOf('<' + '?') === -1) ? metaDownloadVal : String(urlDownload).trim();
+      if (initialDownloadId) {
+        callServer('getPublicBranding').then(function (res) {
+          if (res && res.branding) applyBrandingToUI(res.branding);
+        }).catch(function () {});
+        openSplitFileDownloadModal(initialDownloadId, 'auto');
+        return;
+      }
+      const initialVerify = (metaVal && metaVal.indexOf('<' + '?') === -1) ? metaVal : String(urlVerify).trim();
+      const initialVerifySheet = (metaSheetVal && metaSheetVal.indexOf('<' + '?') === -1) ? metaSheetVal : String(urlVerifySheet).trim();
       if (initialVerify) {
         callServer('getPublicBranding').then(function (res) {
           if (res && res.branding) applyBrandingToUI(res.branding);
         }).catch(function () {});
-        openPublicVerifyModal(initialVerify);
+        openPublicVerifyModal(initialVerify, initialVerifySheet);
         return;
       }
 
@@ -1961,8 +2445,10 @@
         colType === 'auto_updated_at' ||
         (/^\d{4}-\d{2}-\d{2}/.test(a) && /^\d{4}-\d{2}-\d{2}/.test(b))
       ) {
-        const tA = Date.parse(a.replace(' ', 'T'));
-        const tB = Date.parse(b.replace(' ', 'T'));
+        const normA = /^\d{1,2}:\d{2}(?::\d{2})?$/.test(a) ? '1899-12-30T' + a : a.replace(' ', 'T');
+        const normB = /^\d{1,2}:\d{2}(?::\d{2})?$/.test(b) ? '1899-12-30T' + b : b.replace(' ', 'T');
+        const tA = Date.parse(normA);
+        const tB = Date.parse(normB);
         if (!isNaN(tA) && !isNaN(tB) && tA !== tB) return tA - tB;
       }
 
@@ -2092,7 +2578,16 @@
       const qTerms = q ? q.split(/\s+/).filter(Boolean) : [];
       STATE.filteredRows = STATE.activeRows.filter(function (row) {
         if (qTerms.length > 0) {
-          const hay = row.values.join(' ').toLowerCase();
+          const hayParts = row.values.slice();
+          if (s && Array.isArray(s.columns)) {
+            row.values.forEach(function (v, idx) {
+              if (!v) return;
+              const col = s.columns[idx];
+              const disp = formatDisplayValue(v, col ? col.type : 'text');
+              if (disp && disp !== String(v)) hayParts.push(disp);
+            });
+          }
+          const hay = hayParts.join(' ').toLowerCase();
           for (let ti = 0; ti < qTerms.length; ti++) {
             if (hay.indexOf(qTerms[ti]) === -1) return false;
           }
@@ -2221,6 +2716,18 @@
             const val = row.values[i] !== undefined ? String(row.values[i]) : '';
             if (val && (c.type === 'file' || /^https?:\/\//i.test(val))) {
               if (/^https?:\/\//i.test(val)) {
+                const splitId = extractSplitDownloadId(val);
+                if (splitId) {
+                  const safeSid = escapeHtml(splitId).replace(/'/g, '&#39;');
+                  return (
+                    '<td class="px-3 py-2.5 whitespace-nowrap">' +
+                      '<div class="flex items-center gap-1">' +
+                        '<button onclick="openSplitFileDownloadModal(\'' + safeSid + '\', \'download\')" class="px-2 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer" title="รวมส่วนไฟล์กลับเป็นไฟล์เดียวแล้วดาวน์โหลด"><i class="fa-solid fa-layer-group mr-1"></i>รวม &amp; โหลด</button>' +
+                        '<button onclick="openSplitFileDownloadModal(\'' + safeSid + '\', \'preview\')" class="px-1.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs border border-violet-200 cursor-pointer" title="ดูตัวอย่างไฟล์รวม"><i class="fa-solid fa-eye"></i></button>' +
+                      '</div>' +
+                    '</td>'
+                  );
+                }
                 return (
                   '<td class="px-3 py-2.5 whitespace-nowrap">' +
                     '<div class="flex items-center gap-1">' +
@@ -2244,11 +2751,15 @@
             if (c.type === 'date' && val) {
               return '<td class="px-3 py-2.5 whitespace-nowrap text-xs text-slate-700">' + escapeHtml(formatThaiDateShort(val)) + '</td>';
             }
+            if ((c.type === 'auto_timestamp' || c.type === 'auto_updated_at') && val) {
+              return '<td class="px-3 py-2.5 whitespace-nowrap text-xs text-slate-700">' + escapeHtml(formatThaiDateTime(val)) + '</td>';
+            }
             if (c.type === 'urgency' && val) {
               const uCls = val === 'ด่วนที่สุด' ? 'bg-rose-100 text-rose-700 font-bold' : (val === 'ด่วนมาก' ? 'bg-orange-100 text-orange-800 font-semibold' : (val === 'ด่วน' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'));
               return '<td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs ' + uCls + '">' + escapeHtml(val) + '</span></td>';
             }
-            return '<td class="px-3 py-2.5 max-w-[240px] truncate" title="' + escapeHtml(val) + '">' + escapeHtml(val || '-') + '</td>';
+            const shown = val ? formatThaiIfIso(val) : '-';
+            return '<td class="px-3 py-2.5 max-w-[240px] truncate" title="' + escapeHtml(shown) + '">' + escapeHtml(shown) + '</td>';
           }).join('');
 
           return (
@@ -2257,6 +2768,7 @@
                 '<div class="inline-flex items-center gap-1">' +
                   '<button onclick="openRowDetailModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 cursor-pointer" title="ดูรายละเอียด"><i class="fa-solid fa-eye text-xs"></i></button>' +
                   '<button onclick="openRowQrModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer" title="ตราประทับ QR"><i class="fa-solid fa-qrcode text-xs"></i></button>' +
+                  (userCan('addRecord') ? '<button onclick="openRecordFormModal(null, null, ' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer" title="คัดลอกแถวนี้เป็นรายการใหม่"><i class="fa-regular fa-clone text-xs"></i></button>' : '') +
                   (userCan('editRecord') ? '<button onclick="openRecordFormModal(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer" title="แก้ไข"><i class="fa-solid fa-pen-to-square text-xs"></i></button>' : '') +
                   (userCan('deleteRecord') ? '<button onclick="handleDeleteRow(' + row.rowIndex + ')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="ลบ"><i class="fa-solid fa-trash text-xs"></i></button>' : '') +
                 '</div>' +
@@ -2286,14 +2798,50 @@
       return '';
     }
 
-    async function openRecordFormModal(editRowIndex, prefillNumber) {
+    function normalizeNumberKey(val) {
+      const s = String(val === null || val === undefined ? '' : val)
+        .trim()
+        .replace(/\s*\/\s*/g, '/')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+      if (!s) return '';
+      const slashMatch = s.match(/^0*(\d+)\/(\d{4})$/);
+      if (slashMatch) {
+        return parseInt(slashMatch[1], 10) + '/' + slashMatch[2];
+      }
+      const intMatch = s.match(/^0*(\d+)$/);
+      if (intMatch) {
+        return String(parseInt(intMatch[1], 10));
+      }
+      return s;
+    }
+
+    function findLocalDuplicateNumber(candidateVal, excludeRowIndex) {
+      const s = STATE.activeSchema;
+      if (!s || s.autoNumColIdx < 0 || !candidateVal) return null;
+      const targetKey = normalizeNumberKey(candidateVal);
+      if (!targetKey) return null;
+      for (let i = 0; i < STATE.activeRows.length; i++) {
+        const r = STATE.activeRows[i];
+        if (excludeRowIndex && r.rowIndex === excludeRowIndex) continue;
+        const curVal = String(r.values[s.autoNumColIdx] || '').trim();
+        if (!curVal) continue;
+        if (normalizeNumberKey(curVal) === targetKey) {
+          return { rowIndex: r.rowIndex, value: curVal };
+        }
+      }
+      return null;
+    }
+
+    async function openRecordFormModal(editRowIndex, prefillNumber, copyFromRowIndex) {
       const s = STATE.activeSchema;
       if (!s) return;
       const isEdit = !!editRowIndex;
-      const existingRow = isEdit
+      const isCopy = !isEdit && !!copyFromRowIndex;
+      const sourceRow = isEdit
         ? STATE.activeRows.find(function (r) { return r.rowIndex === editRowIndex; })
-        : null;
-      const curVals = existingRow ? existingRow.values : [];
+        : (isCopy ? STATE.activeRows.find(function (r) { return r.rowIndex === copyFromRowIndex; }) : null);
+      const curVals = sourceRow ? sourceRow.values : [];
       const todayIso = STATE.today || new Date().toISOString().slice(0, 10);
       const effectiveNextNum = (!isEdit && prefillNumber) ? String(prefillNumber) : (s.nextNumber || '');
       const casePrefix = getAutoCasePrefix(s.displayName);
@@ -2301,10 +2849,27 @@
         ? s.columns.findIndex(function (col) { return /หมายเลขคดี/.test(col.label); })
         : -1;
 
+      const upLimits = getUploadLimits();
       let firstRecorderFilled = false;
       const fieldsHtml = s.columns.map(function (c, i) {
         let val = isEdit ? (curVals[i] || '') : '';
-        if (!isEdit) {
+        if (isCopy) {
+          if (c.type === 'auto_number' && i === s.autoNumColIdx) val = effectiveNextNum;
+          else if (i === caseNumColIdx) val = casePrefix + effectiveNextNum;
+          else if (c.type === 'auto_timestamp' || c.type === 'auto_updated_at' || c.type === 'auto_updater' || c.type === 'file') val = '';
+          else if (c.type === 'auto_recorder' && !firstRecorderFilled) {
+            val = STATE.user ? STATE.user.FullName : '';
+            firstRecorderFilled = true;
+          } else if (c.type === 'date') {
+            val = /วันที่ออก|วันที่รับ|วันที่เอกสาร/.test(c.label) ? todayIso : (curVals[i] || todayIso);
+          } else if (c.type === 'case_type') {
+            val = curVals[i] || c.defaultVal || '';
+          } else if (c.type === 'urgency') {
+            val = curVals[i] || 'ปกติ';
+          } else {
+            val = curVals[i] || '';
+          }
+        } else if (!isEdit) {
           if (c.type === 'auto_number' && i === s.autoNumColIdx) val = effectiveNextNum;
           else if (i === caseNumColIdx) val = casePrefix + effectiveNextNum;
           else if (c.type === 'date') val = todayIso;
@@ -2317,10 +2882,11 @@
 
         const id = 'dynField_' + i;
         if (c.type === 'auto_timestamp' || c.type === 'auto_updated_at' || c.type === 'auto_updater') {
+          const dispVal = val ? ((c.type === 'auto_timestamp' || c.type === 'auto_updated_at') ? formatThaiDateTime(val) : val) : '';
           return (
             '<div class="text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">' +
               '<strong>' + escapeHtml(c.uniqueLabel) + ':</strong> ' +
-              (val ? escapeHtml(val) : '<em>ระบบบันทึกให้อัตโนมัติ</em>') +
+              (dispVal ? escapeHtml(dispVal) : '<em>ระบบบันทึกให้อัตโนมัติ</em>') +
               '<input type="hidden" id="' + id + '" value="' + escapeHtml(val) + '">' +
             '</div>'
           );
@@ -2328,8 +2894,8 @@
         if (c.type === 'file') {
           return (
             '<div>' +
-              '<label class="block text-xs font-semibold text-slate-700 mb-1">' + escapeHtml(c.uniqueLabel) + ' (อัปโหลดเข้า Google Drive หรือวางลิงก์)</label>' +
-              '<input type="file" id="dynFile_' + i + '" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" class="w-full text-xs border border-slate-300 rounded-xl p-1.5 bg-white mb-1">' +
+              '<label class="block text-xs font-semibold text-slate-700 mb-1">' + escapeHtml(c.uniqueLabel) + ' (≤ 10 MB ไฟล์เดี่ยว • &gt; 10 MB แบ่งไฟล์อัตโนมัติ &amp; รวมคืนตอนโหลด สูงสุด ' + upLimits.maxTotalMb + ' MB)</label>' +
+              '<input type="file" id="dynFile_' + i + '" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.png,.jpg,.jpeg" class="w-full text-xs border border-slate-300 rounded-xl p-1.5 bg-white mb-1">' +
               '<input type="text" id="' + id + '" value="' + escapeHtml(val) + '" placeholder="หรือวางลิงก์ไฟล์ https://..." class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs">' +
             '</div>'
           );
@@ -2380,6 +2946,7 @@
           );
         }
         const isPhoneCol = /เบอร์โทร|โทรศัพท์|^โทร/.test(c.label);
+        const isPrimaryNum = (i === s.autoNumColIdx);
         const badge = c.type === 'auto_number' && !isEdit ? ' <span class="text-amber-700 font-bold">(รันอัตโนมัติ)</span>' : '';
         return (
           '<div>' +
@@ -2387,22 +2954,49 @@
             '<input type="' + (isPhoneCol ? 'tel' : 'text') + '" id="' + id + '" value="' + escapeHtml(isPhoneCol ? normalizeThaiPhoneInput(val) : val) + '"' +
             (isPhoneCol ? ' placeholder="เช่น 0812345678" onblur="this.value=normalizeThaiPhoneInput(this.value)"' : '') +
             ' class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            (isPrimaryNum ? '<div id="dupNumHint" class="text-[11px] text-rose-600 font-semibold mt-1 hidden"></div>' : '') +
           '</div>'
         );
       }).join('');
 
       const isDocDetailOpts = String(s.displayName || '').indexOf('ตัวเลือก') !== -1 && String(s.displayName || '').indexOf('รายละเอียดหนังสือ') !== -1;
-      const { value: payload } = await Swal.fire({
+      const copyBannerHtml = isCopy
+        ? '<div class="mb-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs text-left"><i class="fa-regular fa-clone mr-1"></i>คัดลอกข้อมูลจากแถวที่ ' + copyFromRowIndex + ' (ระบบรันเลขที่ใหม่และวันที่ปัจจุบันให้อัตโนมัติ กรุณาตรวจสอบก่อนบันทึก)</div>'
+        : '';
+      const { value: formResult } = await Swal.fire({
         title: isEdit
           ? 'แก้ไขรายการ: ' + escapeHtml(s.displayName)
-          : (isDocDetailOpts ? 'ออกตัวเลือก รายละเอียดหนังสือ / บันทึกใหม่' : 'ออกเลข / บันทึกใหม่: ' + escapeHtml(s.displayName)),
+          : (isCopy ? 'คัดลอกเป็นรายการใหม่: ' + escapeHtml(s.displayName) : (isDocDetailOpts ? 'ออกตัวเลือก รายละเอียดหนังสือ / บันทึกใหม่' : 'ออกเลข / บันทึกใหม่: ' + escapeHtml(s.displayName))),
         width: 720,
-        html: '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-h-[65vh] overflow-y-auto pr-1">' + fieldsHtml + '</div>',
+        html: copyBannerHtml + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-h-[65vh] overflow-y-auto pr-1">' + fieldsHtml + '</div>',
         showCancelButton: true,
         confirmButtonText: isEdit ? 'บันทึกการแก้ไข' : (isDocDetailOpts ? 'บันทึก' : 'บันทึกและออกเลข'),
         cancelButtonText: 'ยกเลิก',
         confirmButtonColor: '#1e3a8a',
         didOpen: function () {
+          if (s.autoNumColIdx >= 0) {
+            const numEl = document.getElementById('dynField_' + s.autoNumColIdx);
+            const hintEl = document.getElementById('dupNumHint');
+            if (numEl && hintEl) {
+              const checkDupInline = function () {
+                const v = numEl.value.trim();
+                const dup = v ? findLocalDuplicateNumber(v, isEdit ? editRowIndex : null) : null;
+                if (dup) {
+                  numEl.classList.add('border-rose-500', 'bg-rose-50');
+                  numEl.classList.remove('border-slate-300', 'bg-white');
+                  hintEl.textContent = '⚠️ เลขที่นี้ซ้ำกับแถวที่ ' + dup.rowIndex + ' แล้ว (ห้ามซ้ำ)';
+                  hintEl.classList.remove('hidden');
+                } else {
+                  numEl.classList.remove('border-rose-500', 'bg-rose-50');
+                  numEl.classList.add('border-slate-300', 'bg-white');
+                  hintEl.textContent = '';
+                  hintEl.classList.add('hidden');
+                }
+              };
+              numEl.addEventListener('input', checkDupInline);
+              checkDupInline();
+            }
+          }
           if (!isEdit && casePrefix && s.autoNumColIdx >= 0 && caseNumColIdx >= 0) {
             const autoEl = document.getElementById('dynField_' + s.autoNumColIdx);
             const caseEl = document.getElementById('dynField_' + caseNumColIdx);
@@ -2420,7 +3014,8 @@
         },
         preConfirm: async function () {
           const values = [];
-          const filesMap = {};
+          const pendingFiles = [];
+          const maxBytes = upLimits.maxTotalMb * 1024 * 1024;
           for (let i = 0; i < s.columns.length; i++) {
             const c = s.columns[i];
             const el = document.getElementById('dynField_' + i);
@@ -2428,26 +3023,147 @@
             if (c.type === 'file') {
               const fEl = document.getElementById('dynFile_' + i);
               if (fEl && fEl.files && fEl.files[0]) {
-                try {
-                  filesMap[String(i)] = await readFileAsBase64(fEl.files[0], 12);
-                } catch (err) {
-                  Swal.showValidationMessage(err.message);
+                const f = fEl.files[0];
+                if (f.size > maxBytes) {
+                  const extHint = upLimits.fallbackExternalUrl
+                    ? ' (กรุณาอัปโหลดที่เก็บภายนอกแล้วนำลิงก์มาวาง)'
+                    : '';
+                  Swal.showValidationMessage('ไฟล์ "' + f.name + '" มีขนาด ' + formatFileSizeMb(f.size) + ' เกินขีดจำกัดสูงสุด ' + upLimits.maxTotalMb + ' MB' + extHint);
                   return false;
                 }
+                pendingFiles.push({ colIdx: i, file: f });
               }
             }
           }
-          return { values: values, filesMap: filesMap, autoGenerateNumber: true };
+          if (s.autoNumColIdx >= 0 && values[s.autoNumColIdx]) {
+            const dup = findLocalDuplicateNumber(values[s.autoNumColIdx], isEdit ? editRowIndex : null);
+            if (dup) {
+              Swal.showValidationMessage(
+                'ไม่สามารถบันทึกได้: ' +
+                s.columns[s.autoNumColIdx].label +
+                ' "' +
+                values[s.autoNumColIdx] +
+                '" ซ้ำกับแถวที่ ' +
+                dup.rowIndex +
+                ' แล้ว'
+              );
+              return false;
+            }
+          }
+          return { values: values, pendingFiles: pendingFiles, autoGenerateNumber: true };
         }
       });
 
-      if (!payload) return;
-      showLoadingModal(isEdit ? 'กำลังบันทึกการแก้ไข...' : 'กำลังบันทึกและออกเลข...', '');
+      if (!formResult) return;
+      const submitPayload = {
+        values: formResult.values.slice(),
+        filesMap: {},
+        autoGenerateNumber: true
+      };
+      const docNumHint = (s.autoNumColIdx >= 0 && submitPayload.values[s.autoNumColIdx])
+        ? submitPayload.values[s.autoNumColIdx]
+        : s.displayName;
+
       try {
+        if (formResult.pendingFiles && formResult.pendingFiles.length > 0) {
+          Swal.fire({
+            title: 'กำลังอัปโหลดไฟล์เอกสาร...',
+            html:
+              '<div class="text-left text-xs space-y-2 mt-2">' +
+                '<div id="uploadProgName" class="font-semibold text-slate-700 truncate"></div>' +
+                '<div id="uploadProgDest" class="text-[11px] font-semibold text-blue-700"></div>' +
+                '<div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">' +
+                  '<div id="uploadProgBar" class="h-full bg-blue-700 transition-all duration-150" style="width:0%"></div>' +
+                '</div>' +
+                '<div id="uploadProgText" class="text-slate-500 text-center">เตรียมอัปโหลด...</div>' +
+              '</div>',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false
+          });
+
+          for (let pf = 0; pf < formResult.pendingFiles.length; pf++) {
+            const item = formResult.pendingFiles[pf];
+            const f = item.file;
+            const nameEl = document.getElementById('uploadProgName');
+            const destEl = document.getElementById('uploadProgDest');
+            const barEl = document.getElementById('uploadProgBar');
+            const txtEl = document.getElementById('uploadProgText');
+            if (nameEl) nameEl.textContent = f.name + ' (' + formatFileSizeMb(f.size) + ')';
+            if (destEl) {
+              destEl.textContent = '';
+              destEl.className = 'text-[11px] font-semibold text-blue-700';
+            }
+            if (barEl) barEl.style.width = '5%';
+
+            if (f.size <= DIRECT_UPLOAD_THRESHOLD_BYTES && f.size <= upLimits.primaryLimitMb * 1024 * 1024) {
+              if (destEl) destEl.textContent = 'ปลายทาง: Google Drive หลัก';
+              if (txtEl) txtEl.textContent = 'กำลังเตรียมไฟล์...';
+              submitPayload.filesMap[String(item.colIdx)] = await readFileAsBase64(f, upLimits.maxTotalMb);
+              if (barEl) barEl.style.width = '100%';
+              if (txtEl) txtEl.textContent = 'เตรียมไฟล์เรียบร้อย กำลังบันทึก...';
+            } else if (f.size > SPLIT_FILE_THRESHOLD_BYTES) {
+              if (txtEl) txtEl.textContent = 'กำลังแบ่งไฟล์อัปโหลด (0%)...';
+              const upRes = await uploadSplitFile(
+                s.sheetName,
+                f,
+                docNumHint,
+                function (loaded, total, partNum, totalParts) {
+                  const pct = Math.min(100, Math.round((loaded / total) * 100));
+                  if (barEl) barEl.style.width = pct + '%';
+                  if (txtEl) txtEl.textContent = 'อัปโหลดส่วนที่ ' + partNum + '/' + totalParts + ' • ' + pct + '% (' + formatFileSizeMb(loaded) + ' / ' + formatFileSizeMb(total) + ')';
+                },
+                function (meta) {
+                  if (destEl && meta && meta.storageLabel) {
+                    destEl.textContent = 'ปลายทาง: ' + meta.storageLabel + ' (แบ่งเป็น ' + meta.totalParts + ' ส่วน ส่วนละ ≤ 4 MB)';
+                    destEl.className = 'text-[11px] font-semibold text-violet-700';
+                  }
+                }
+              );
+              submitPayload.values[item.colIdx] = upRes.fileUrl;
+            } else {
+              if (txtEl) txtEl.textContent = 'กำลังอัปโหลดแบบแบ่งส่วน (0%)...';
+              const upRes = await uploadLargeFileChunked(
+                s.sheetName,
+                f,
+                docNumHint,
+                function (loaded, total) {
+                  const pct = Math.min(100, Math.round((loaded / total) * 100));
+                  if (barEl) barEl.style.width = pct + '%';
+                  if (txtEl) txtEl.textContent = 'อัปโหลดแล้ว ' + pct + '% (' + formatFileSizeMb(loaded) + ' / ' + formatFileSizeMb(total) + ')';
+                },
+                function (meta) {
+                  if (destEl && meta && meta.storageLabel) {
+                    destEl.textContent = 'ปลายทาง: ' + meta.storageLabel;
+                    destEl.className = meta.storageTarget === 'primary_drive'
+                      ? 'text-[11px] font-semibold text-blue-700'
+                      : 'text-[11px] font-semibold text-emerald-700';
+                  }
+                }
+              );
+              submitPayload.values[item.colIdx] = upRes.fileUrl;
+            }
+          }
+
+          const titleEl = Swal.getTitle();
+          if (titleEl) titleEl.textContent = isEdit ? 'กำลังบันทึกการแก้ไข...' : 'กำลังบันทึกและออกเลข...';
+          const txtEl = document.getElementById('uploadProgText');
+          if (txtEl) txtEl.textContent = 'กำลังบันทึกลงฐานข้อมูล...';
+        } else {
+          showLoadingModal(isEdit ? 'กำลังบันทึกการแก้ไข...' : 'กำลังบันทึกและออกเลข...', '');
+        }
+
         const res = isEdit
-          ? await callServer('updateSheetRecord', STATE.token, s.sheetName, editRowIndex, payload)
-          : await callServer('addSheetRecord', STATE.token, s.sheetName, payload);
-        if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
+          ? await callServer('updateSheetRecord', STATE.token, s.sheetName, editRowIndex, submitPayload)
+          : await callServer('addSheetRecord', STATE.token, s.sheetName, submitPayload);
+        if (!res || !res.success) {
+          if (res && res.nextNumber !== undefined) {
+            STATE.activeSchema.nextNumber = res.nextNumber;
+            syncActiveSheetIntoCacheAndMenu();
+            renderActiveSheetHeader();
+          }
+          throw new Error(res ? res.message : 'ไม่สำเร็จ');
+        }
 
         // Instant local state update (skip redundant 2nd round-trip!)
         if (isEdit) {
@@ -2483,7 +3199,21 @@
           Toast.fire({ icon: 'success', title: res.message });
         }
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+        if (upLimits.fallbackExternalUrl && formResult.pendingFiles && formResult.pendingFiles.length > 0) {
+          Swal.fire({
+            icon: 'error',
+            title: 'อัปโหลดไฟล์ไม่สำเร็จ',
+            html:
+              '<div class="text-sm text-slate-700 mb-3">' + escapeHtml(err.message) + '</div>' +
+              '<a href="' + escapeHtml(upLimits.fallbackExternalUrl) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">' +
+                '<i class="fa-solid fa-up-right-from-square"></i>เปิดที่เก็บไฟล์สำรองภายนอก' +
+              '</a>' +
+              '<div class="text-[11px] text-slate-500 mt-2">อัปโหลดแล้วคัดลอกลิงก์มาวางในช่องไฟล์เอกสารได้ทันที</div>',
+            confirmButtonColor: '#1e3a8a'
+          });
+        } else {
+          Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message, confirmButtonColor: '#1e3a8a' });
+        }
       }
     }
 
@@ -2549,21 +3279,34 @@
       if (!s || !row) return;
       const pairsHtml = s.columns.map(function (c, i) {
         const v = row.values[i] || '';
-        const valDisplay = /^https?:\/\//i.test(v)
-          ? '<a href="' + escapeHtml(v) + '" target="_blank" rel="noopener" class="text-blue-700 underline font-semibold">เปิดลิงก์ไฟล์</a>'
-          : escapeHtml(c.type === 'date' && v ? formatThaiDateShort(v) : (v || '-'));
+        const splitId = /^https?:\/\//i.test(v) ? extractSplitDownloadId(v) : '';
+        const valDisplay = splitId
+          ? '<button type="button" onclick="openSplitFileDownloadModal(\'' + escapeHtml(splitId).replace(/'/g, '&#39;') + '\', \'download\')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-layer-group"></i>รวมและดาวน์โหลดไฟล์ (แบ่งส่วน)</button>'
+          : (/^https?:\/\//i.test(v)
+              ? '<a href="' + escapeHtml(v) + '" target="_blank" rel="noopener" class="text-blue-700 underline font-semibold">เปิดลิงก์ไฟล์</a>'
+              : escapeHtml(formatDisplayValue(v, c.type) || '-'));
         return '<div class="py-1.5 border-b border-slate-200/70 last:border-b-0"><span class="text-xs text-slate-500 block">' + escapeHtml(c.uniqueLabel) + '</span><span class="font-medium text-slate-900 break-words">' + valDisplay + '</span></div>';
       }).join('');
       Swal.fire({
         title: escapeHtml(s.displayName) + ' (แถว ' + rowIndex + ')',
         width: 600,
         html: '<div class="text-left text-sm bg-slate-50 p-4 rounded-2xl border border-slate-200 max-h-[60vh] overflow-y-auto">' + pairsHtml + '</div>',
+        showDenyButton: userCan('addRecord'),
+        denyButtonText: '<i class="fa-regular fa-clone mr-1"></i>คัดลอกแถวนี้เป็นรายการใหม่',
+        denyButtonColor: '#059669',
         confirmButtonText: 'ปิด',
         confirmButtonColor: '#1e3a8a'
+      }).then(function (r) {
+        if (r.isDenied) openRecordFormModal(null, null, rowIndex);
       });
     }
 
     function openInlineFilePreview(url, title) {
+      const splitId = extractSplitDownloadId(url);
+      if (splitId) {
+        openSplitFileDownloadModal(splitId, 'preview');
+        return;
+      }
       const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
       const previewUrl = m ? 'https://drive.google.com/file/d/' + encodeURIComponent(m[1]) + '/preview' : url;
       Swal.fire({
@@ -2577,6 +3320,22 @@
       });
     }
 
+    function resolvePublicBaseUrl() {
+      const cfgUrl = STATE.settings && STATE.settings.webAppUrl ? String(STATE.settings.webAppUrl).trim() : '';
+      if (/^https?:\/\//i.test(cfgUrl) && cfgUrl.indexOf('googleusercontent.com') === -1) {
+        return cfgUrl.split('?')[0];
+      }
+      const locUrl = window.location.href ? String(window.location.href).split('?')[0] : '';
+      if (/^https?:\/\//i.test(locUrl) && locUrl.indexOf('googleusercontent.com') === -1 && locUrl.indexOf('localhost') === -1) {
+        return locUrl;
+      }
+      const apiUrl = String(getGasApiUrl() || DEFAULT_GAS_API_URL || '').trim();
+      if (/^https?:\/\//i.test(apiUrl) && apiUrl.indexOf('googleusercontent.com') === -1) {
+        return apiUrl.split('?')[0];
+      }
+      return '';
+    }
+
     function openRowQrModal(rowIndex) {
       const s = STATE.activeSchema;
       const row = STATE.activeRows.find(function (r) { return r.rowIndex === rowIndex; });
@@ -2584,11 +3343,42 @@
       const agencyName = (STATE.settings && STATE.settings.agencyName) || 'ระบบทะเบียนคุมเลขคำสั่งและหนังสือราชการ';
       const logoUrl = (STATE.settings && STATE.settings.agencyLogoUrl) || '';
       const numVal = s.autoNumColIdx >= 0 ? (row.values[s.autoNumColIdx] || '') : (row.values[0] || '');
-      const baseUrl = STATE.webAppUrl || (window.location.href ? window.location.href.split('?')[0] : '');
-      const qrPayload = numVal && baseUrl ? baseUrl + '?verify=' + encodeURIComponent(numVal) : (numVal || s.displayName);
+      const baseUrl = resolvePublicBaseUrl();
+
+      // Find attached file URL on this row
+      let rowFileUrl = '';
+      for (let i = 0; i < s.columns.length; i++) {
+        const v = String(row.values[i] || '').trim();
+        if (s.columns[i].type === 'file' && /^https?:\/\//i.test(v)) {
+          rowFileUrl = v;
+          break;
+        }
+      }
+      if (!rowFileUrl) {
+        for (let i = 0; i < row.values.length; i++) {
+          const v = String(row.values[i] || '').trim();
+          if (/^https?:\/\//i.test(v)) {
+            rowFileUrl = v;
+            break;
+          }
+        }
+      }
+
+      const verifyQrUrl = numVal && baseUrl
+        ? baseUrl + '?verify=' + encodeURIComponent(numVal) + '&sheet=' + encodeURIComponent(s.sheetName)
+        : (numVal || s.displayName);
+
+      let qrMode = rowFileUrl ? 'file' : 'verify';
+      let currentPayload = qrMode === 'file' ? rowFileUrl : verifyQrUrl;
+      let currentCaption = qrMode === 'file' ? 'สแกนเปิดอ่านไฟล์' : 'สแกนตรวจสอบ';
+
+      const stampCols = s.columns
+        .map(function (c, i) { return { col: c, idx: i, val: row.values[i] || '' }; })
+        .filter(function (x) { return x.col.type !== 'file' && !/^https?:\/\//i.test(String(x.val).trim()); })
+        .slice(0, 4);
 
       const stampHtml =
-        '<div style="border:2px solid #1e3a8a;border-radius:12px;padding:16px;background:#fff;max-width:450px;margin:auto;text-align:left;font-family:Prompt,Sarabun,sans-serif;">' +
+        '<div style="border:2px solid #1e3a8a;border-radius:12px;padding:16px;background:#fff;max-width:460px;margin:auto;text-align:left;font-family:Prompt,Sarabun,sans-serif;">' +
           '<div style="display:flex;align-items:center;gap:10px;border-bottom:1.5px solid #1e3a8a;padding-bottom:8px;margin-bottom:10px;">' +
             (logoUrl ? '<img src="' + escapeHtml(logoUrl) + '" style="width:40px;height:40px;object-fit:contain;">' : '') +
             '<div><div style="font-size:13px;font-weight:700;color:#1e3a8a;">' + escapeHtml(agencyName) + '</div>' +
@@ -2596,20 +3386,74 @@
           '</div>' +
           '<div style="display:flex;gap:12px;align-items:center;">' +
             '<div style="flex:1;font-size:12px;line-height:1.5;color:#0f172a;">' +
-              s.columns.slice(0, 4).map(function (c, i) {
-                return '<div><span style="color:#64748b;">' + escapeHtml(c.label) + ':</span> <strong>' + escapeHtml(row.values[i] || '-') + '</strong></div>';
+              stampCols.map(function (x) {
+                return '<div><span style="color:#64748b;">' + escapeHtml(x.col.label) + ':</span> <strong>' + escapeHtml(formatDisplayValue(x.val, x.col.type) || '-') + '</strong></div>';
               }).join('') +
             '</div>' +
-            '<div style="text-align:center;"><div id="swalQrBox" style="padding:4px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;"></div><div style="font-size:9px;color:#64748b;margin-top:3px;">สแกนตรวจสอบ</div></div>' +
+            '<div style="text-align:center;"><div id="swalQrBox" style="padding:5px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;"></div><div id="qrBoxCaption" style="font-size:9px;color:#475569;margin-top:3px;font-weight:600;">' + escapeHtml(currentCaption) + '</div></div>' +
           '</div>' +
+        '</div>';
+
+      const controlsHtml = rowFileUrl
+        ? '<div class="flex flex-wrap justify-center gap-2 mb-3">' +
+            '<button type="button" id="qrModeFileBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-emerald-600 text-white border border-emerald-700"><i class="fa-solid fa-file-pdf mr-1"></i>เปิดอ่านไฟล์โดยตรง (แนะนำ)</button>' +
+            '<button type="button" id="qrModeVerifyBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-slate-100 text-slate-700 border border-slate-300"><i class="fa-solid fa-shield-halved mr-1"></i>หน้าตรวจสอบ + เปิดไฟล์</button>' +
+          '</div>'
+        : '<div class="mb-3 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] text-center"><i class="fa-solid fa-circle-info mr-1"></i>รายการนี้ยังไม่มีไฟล์เอกสารแนบ QR จะเปิดหน้าตรวจสอบเลขที่เอกสาร</div>';
+
+      const testLinkHtml =
+        '<div class="mt-3 text-center text-xs">' +
+          '<a id="qrTestLink" href="' + escapeHtml(/^https?:\/\//i.test(currentPayload) ? currentPayload : '#') + '" target="_blank" rel="noopener" class="' + (/^https?:\/\//i.test(currentPayload) ? 'inline-flex' : 'hidden') + ' items-center gap-1 text-blue-700 hover:text-blue-900 font-semibold underline"><i class="fa-solid fa-up-right-from-square"></i>ทดสอบเปิดลิงก์ใน QR</a>' +
         '</div>';
 
       Swal.fire({
         title: 'ตราประทับ QR Code',
-        width: 520,
-        html: stampHtml,
+        width: 540,
+        html: controlsHtml + stampHtml + testLinkHtml,
         didOpen: function () {
-          new QRCode(document.getElementById('swalQrBox'), { text: qrPayload, width: 96, height: 96 });
+          const renderQr = function () {
+            currentPayload = qrMode === 'file' ? rowFileUrl : verifyQrUrl;
+            currentCaption = qrMode === 'file' ? 'สแกนเปิดอ่านไฟล์' : 'สแกนตรวจสอบ';
+            const box = document.getElementById('swalQrBox');
+            const cap = document.getElementById('qrBoxCaption');
+            const testA = document.getElementById('qrTestLink');
+            if (box) {
+              box.innerHTML = '';
+              new QRCode(box, {
+                text: currentPayload,
+                width: 108,
+                height: 108,
+                correctLevel: QRCode.CorrectLevel.M
+              });
+            }
+            if (cap) cap.textContent = currentCaption;
+            if (testA) {
+              if (/^https?:\/\//i.test(currentPayload)) {
+                testA.href = currentPayload;
+                testA.classList.remove('hidden');
+                testA.classList.add('inline-flex');
+              } else {
+                testA.classList.add('hidden');
+                testA.classList.remove('inline-flex');
+              }
+            }
+            const btnFile = document.getElementById('qrModeFileBtn');
+            const btnVer = document.getElementById('qrModeVerifyBtn');
+            if (btnFile && btnVer) {
+              btnFile.className = qrMode === 'file'
+                ? 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-emerald-600 text-white border border-emerald-700'
+                : 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-slate-100 text-slate-700 border border-slate-300';
+              btnVer.className = qrMode === 'verify'
+                ? 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-blue-700 text-white border border-blue-800'
+                : 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer bg-slate-100 text-slate-700 border border-slate-300';
+            }
+          };
+
+          const btnFile = document.getElementById('qrModeFileBtn');
+          const btnVer = document.getElementById('qrModeVerifyBtn');
+          if (btnFile) btnFile.addEventListener('click', function () { qrMode = 'file'; renderQr(); });
+          if (btnVer) btnVer.addEventListener('click', function () { qrMode = 'verify'; renderQr(); });
+          renderQr();
         },
         showDenyButton: true,
         denyButtonText: '<i class="fa-solid fa-print mr-1"></i>พิมพ์ตราประทับ',
@@ -2620,9 +3464,16 @@
         if (r.isDenied) {
           const printBox = document.getElementById('qrPrintContainer');
           printBox.innerHTML = stampHtml;
+          const cap = printBox.querySelector('#qrBoxCaption');
+          if (cap) cap.textContent = currentCaption;
           const qrDiv = printBox.querySelector('#swalQrBox');
           qrDiv.innerHTML = '';
-          new QRCode(qrDiv, { text: qrPayload, width: 110, height: 110 });
+          new QRCode(qrDiv, {
+            text: currentPayload,
+            width: 116,
+            height: 116,
+            correctLevel: QRCode.CorrectLevel.M
+          });
           document.body.classList.add('printing-qr-stamp');
           setTimeout(function () { window.print(); document.body.classList.remove('printing-qr-stamp'); }, 250);
         }
@@ -2800,7 +3651,8 @@
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-xs">' +
                 item.snippetPairs.map(function (p) {
-                  return '<div class="min-w-0 break-words"><span class="text-slate-400 font-medium">' + escapeHtml(p.label) + ':</span> <span class="text-slate-800">' + highlightTermsHtml(p.value, st.query) + '</span></div>';
+                  const pDisp = /วันที่บันทึก|เวลาบันทึก|วันที่แก้ไข|เวลาแก้ไข/.test(p.label) ? formatThaiDateTime(p.value) : formatThaiIfIso(p.value);
+                  return '<div class="min-w-0 break-words"><span class="text-slate-400 font-medium">' + escapeHtml(p.label) + ':</span> <span class="text-slate-800">' + highlightTermsHtml(pDisp, st.query) + '</span></div>';
                 }).join('') +
               '</div>' +
             '</div>' +
@@ -2827,7 +3679,10 @@
           'ชื่อตาราง': it.displayName,
           'เลขที่หลัก': it.primaryNumber || '',
           'แถว': it.rowIndex,
-          'รายละเอียด': it.snippetPairs.map(function (p) { return p.label + ': ' + p.value; }).join(' | '),
+          'รายละเอียด': it.snippetPairs.map(function (p) {
+            const pDisp = /วันที่บันทึก|เวลาบันทึก|วันที่แก้ไข|เวลาแก้ไข/.test(p.label) ? formatThaiDateTime(p.value) : formatThaiIfIso(p.value);
+            return p.label + ': ' + pDisp;
+          }).join(' | '),
           'ลิงก์ไฟล์': it.fileUrl || ''
         };
         return obj;
@@ -3005,7 +3860,7 @@
               '<button onclick="handleRestoreTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i>กู้คืน</button>' +
               '<button onclick="handlePurgeTrash(\'' + safeId + '\')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>ลบถาวร</button>' +
             '</td>' +
-            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedAt || '-') + '</td>' +
+            '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(formatThaiDateTime(it.DeletedAt)) + '</td>' +
             '<td class="px-4 py-2.5 whitespace-nowrap font-semibold text-blue-900">' + escapeHtml(String(it.OriginalSheet || '').trim()) + '</td>' +
             '<td class="px-4 py-2.5 text-slate-700 break-words max-w-md">' + escapeHtml(it.Summary || '-') + '</td>' +
             '<td class="px-4 py-2.5 whitespace-nowrap text-xs text-slate-600">' + escapeHtml(it.DeletedBy || '-') + '</td>' +
@@ -3106,7 +3961,11 @@
         return;
       }
       const headers = s.columns.map(function (c) { return c.uniqueLabel; });
-      const aoa = [headers].concat(STATE.filteredRows.map(function (r) { return r.values; }));
+      const aoa = [headers].concat(STATE.filteredRows.map(function (r) {
+        return r.values.map(function (v, idx) {
+          return formatDisplayValue(v, s.columns[idx] ? s.columns[idx].type : 'text');
+        });
+      }));
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, s.displayName.substring(0, 31));
@@ -3276,8 +4135,9 @@
     }
 
     /* ---------------- Public Verify, Registration, Profile, Reset ---------------- */
-    async function openPublicVerifyModal(prefillQuery) {
+    async function openPublicVerifyModal(prefillQuery, prefillSheet) {
       let q = String(prefillQuery || '').trim();
+      const sheetHint = String(prefillSheet || '').trim();
       if (!q) {
         const { value: inp } = await Swal.fire({
           title: 'ตรวจสอบความถูกต้องเลขที่เอกสาร',
@@ -3295,22 +4155,48 @@
       }
       showLoadingModal('กำลังค้นหาในทุกทะเบียน...', '');
       try {
-        const res = await callServer('publicVerifyDocument', q);
+        const res = await callServer('publicVerifyDocument', q, sheetHint);
         if (!res || !res.success) throw new Error(res ? res.message : 'ไม่สำเร็จ');
         if (!res.found) {
           Swal.fire({ icon: 'warning', title: 'ไม่พบข้อมูลเลขที่นี้ในระบบ', text: res.message, confirmButtonColor: '#1e3a8a' });
           return;
         }
         const rec = res.record;
+        const filesList = Array.isArray(rec.fileUrls) ? rec.fileUrls : [];
+        const filesHtml = filesList.length > 0
+          ? '<div class="pt-2.5 mt-2 border-t border-slate-200 space-y-2">' +
+              filesList.map(function (f) {
+                const splitId = extractSplitDownloadId(f.url);
+                const safeUrl = escapeHtml(f.url).replace(/'/g, '&#39;');
+                const safeTitle = escapeHtml(rec.number || f.label).replace(/'/g, '&#39;');
+                if (splitId) {
+                  const safeSid = escapeHtml(splitId).replace(/'/g, '&#39;');
+                  return '<div class="flex flex-wrap items-center gap-2">' +
+                    '<button type="button" onclick="openSplitFileDownloadModal(\'' + safeSid + '\', \'download\')" class="flex-1 text-center px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-layer-group mr-1"></i>รวมและดาวน์โหลดไฟล์</button>' +
+                    '<button type="button" onclick="openSplitFileDownloadModal(\'' + safeSid + '\', \'preview\')" class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>ดูตัวอย่างไฟล์</button>' +
+                  '</div>';
+                }
+                return '<div class="flex flex-wrap items-center gap-2">' +
+                  '<a href="' + escapeHtml(f.url) + '" target="_blank" rel="noopener" class="flex-1 text-center px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-file-arrow-down mr-1"></i>เปิดอ่านไฟล์เอกสาร</a>' +
+                  '<button type="button" onclick="openInlineFilePreview(\'' + safeUrl + '\', \'' + safeTitle + '\')" class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>ดูตัวอย่างไฟล์</button>' +
+                '</div>';
+              }).join('') +
+            '</div>'
+          : '<div class="pt-2 mt-2 border-t border-slate-200 text-center text-[11px] text-slate-400">รายการนี้ยังไม่มีไฟล์เอกสารแนบ</div>';
+
         Swal.fire({
           icon: 'success',
           title: 'พบข้อมูลในทะเบียนจริง',
-          width: 560,
+          width: 580,
           html:
             '<div class="text-left text-sm bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">' +
               '<div class="text-center pb-2 border-b border-slate-200"><div class="text-xs text-slate-500">' + escapeHtml(rec.sheetName) + '</div><div class="text-xl font-bold text-blue-900">' + escapeHtml(rec.number) + '</div></div>' +
-              rec.summaryPairs.map(function (p) { return '<div><span class="text-slate-500">' + escapeHtml(p.label) + ':</span> <strong>' + escapeHtml(p.value) + '</strong></div>'; }).join('') +
-              '<div class="pt-2 text-center text-[11px] text-slate-400">ตรวจสอบเมื่อ ' + escapeHtml(res.verifiedAt) + '</div>' +
+              rec.summaryPairs.map(function (p) {
+                const pDisp = /วันที่บันทึก|เวลาบันทึก|วันที่แก้ไข|เวลาแก้ไข/.test(p.label) ? formatThaiDateTime(p.value) : formatThaiIfIso(p.value);
+                return '<div><span class="text-slate-500">' + escapeHtml(p.label) + ':</span> <strong>' + escapeHtml(pDisp) + '</strong></div>';
+              }).join('') +
+              filesHtml +
+              '<div class="pt-2 text-center text-[11px] text-slate-400">ตรวจสอบเมื่อ ' + escapeHtml(formatThaiDateTime(res.verifiedAt)) + '</div>' +
             '</div>',
           confirmButtonColor: '#1e3a8a'
         });
@@ -3722,7 +4608,7 @@
             '<td class="px-4 py-3 text-xs">' + escapeHtml(u.Email || '-') + '<div class="text-slate-400">' + escapeHtml(u.Phone || '-') + '</div></td>' +
             '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (u.Role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800') + '">' + (u.Role === 'admin' ? 'Admin' : 'User') + '</span></td>' +
             '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (u.Status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' + (u.Status === 'active' ? 'ใช้งาน' : 'ระงับ') + '</span></td>' +
-            '<td class="px-4 py-3 text-xs text-slate-500">' + escapeHtml(u.LastLogin || '-') + '</td>' +
+            '<td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">' + escapeHtml(formatThaiDateTime(u.LastLogin)) + '</td>' +
           '</tr>'
         );
       }).join('');
@@ -3812,6 +4698,14 @@
       document.getElementById('setSignerName').value = s.signerName || '';
       document.getElementById('setSignerPosition').value = s.signerPosition || '';
       document.getElementById('setPublicVerifyEnabled').checked = String(s.publicVerifyEnabled || 'TRUE').toUpperCase() === 'TRUE';
+      const pLimEl = document.getElementById('setPrimaryUploadLimitMb');
+      const mLimEl = document.getElementById('setMaxOverflowUploadMb');
+      const fbDirEl = document.getElementById('setFallbackDriveFolderId');
+      const fbExtEl = document.getElementById('setFallbackExternalUrl');
+      if (pLimEl) pLimEl.value = s.primaryUploadLimitMb || '25';
+      if (mLimEl) mLimEl.value = s.maxOverflowUploadMb || '100';
+      if (fbDirEl) fbDirEl.value = s.fallbackDriveFolderId || '';
+      if (fbExtEl) fbExtEl.value = s.fallbackExternalUrl || '';
       document.getElementById('setLineToken').value = s.notifyLineToken || '';
       document.getElementById('setLineTargetId').value = s.notifyLineTargetId || '';
       document.getElementById('setTelegramToken').value = s.notifyTelegramToken || '';
@@ -3845,6 +4739,10 @@
         signerName: document.getElementById('setSignerName').value.trim(),
         signerPosition: document.getElementById('setSignerPosition').value.trim(),
         publicVerifyEnabled: document.getElementById('setPublicVerifyEnabled').checked ? 'TRUE' : 'FALSE',
+        primaryUploadLimitMb: (document.getElementById('setPrimaryUploadLimitMb') || {}).value || '25',
+        maxOverflowUploadMb: (document.getElementById('setMaxOverflowUploadMb') || {}).value || '100',
+        fallbackDriveFolderId: ((document.getElementById('setFallbackDriveFolderId') || {}).value || '').trim(),
+        fallbackExternalUrl: ((document.getElementById('setFallbackExternalUrl') || {}).value || '').trim(),
         notifyLineToken: document.getElementById('setLineToken').value.trim(),
         notifyLineTargetId: document.getElementById('setLineTargetId').value.trim(),
         notifyTelegramToken: document.getElementById('setTelegramToken').value.trim(),
@@ -3937,7 +4835,7 @@
           return;
         }
         box.innerHTML = res.backups.map(function (b) {
-          return '<div class="px-4 py-2.5 flex justify-between items-center gap-2"><div class="truncate"><strong>' + escapeHtml(b.fileName) + '</strong><div class="text-[11px] text-slate-400">' + escapeHtml(b.createdAt) + '</div></div><a href="' + escapeHtml(b.fileUrl) + '" target="_blank" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-semibold shrink-0">เปิดไฟล์</a></div>';
+          return '<div class="px-4 py-2.5 flex justify-between items-center gap-2"><div class="truncate"><strong>' + escapeHtml(b.fileName) + '</strong><div class="text-[11px] text-slate-400">' + escapeHtml(formatThaiDateTime(b.createdAt)) + '</div></div><a href="' + escapeHtml(b.fileUrl) + '" target="_blank" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-semibold shrink-0">เปิดไฟล์</a></div>';
         }).join('');
       } catch (err) {
         box.innerHTML = '<div class="p-4 text-center text-rose-500">' + escapeHtml(err.message) + '</div>';
@@ -3951,7 +4849,7 @@
       });
       document.getElementById('logsTableBody').innerHTML = rows.length
         ? rows.map(function (l) {
-            return '<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">' + escapeHtml(l.Timestamp) + '</td><td class="px-4 py-2.5 whitespace-nowrap">' + escapeHtml(l.FullName) + '</td><td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-semibold">' + escapeHtml(l.Action) + '</span></td><td class="px-4 py-2.5 text-xs">' + escapeHtml(l.Target) + '</td><td class="px-4 py-2.5 text-xs text-slate-600">' + escapeHtml(l.Details) + '</td></tr>';
+            return '<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">' + escapeHtml(formatThaiDateTime(l.Timestamp)) + '</td><td class="px-4 py-2.5 whitespace-nowrap">' + escapeHtml(l.FullName) + '</td><td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-semibold">' + escapeHtml(l.Action) + '</span></td><td class="px-4 py-2.5 text-xs">' + escapeHtml(l.Target) + '</td><td class="px-4 py-2.5 text-xs text-slate-600">' + escapeHtml(l.Details) + '</td></tr>';
           }).join('')
         : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ไม่พบประวัติการใช้งาน</td></tr>';
     }
